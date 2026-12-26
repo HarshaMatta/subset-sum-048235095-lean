@@ -8,12 +8,12 @@ import Submission.Fast.HL.BrTop
 /-!
 # LM08-R4A Complete Word-RAM Main Program (`HL/R3Top.lean`)
 
-Assembles the full Route 4A (`0.4823595 = 964719/2000000`) main branch `r3MainS`, wiring:
+Assembles the full LM08-R5 (`0.48235095 = 9647019/20000000`) main branch `r3MainS`, wiring:
 - Pillar A (`HL/HsTop.lean`): Harmonic Sketch Estimator `hsChkC` ↔ `Harmonic.hsEstProg`
 - Pillar B (`HL/Liu5Stage.lean`, `HL/Liu5Dec.lean`, `HL/Liu5Mitm.lean`): 53-regime `d_M`-adaptive
   Liu §5 Oriented Join + Factored Checksum Decision `l5DecC aHsPhi` at separate phase modulus
   `Qmod n` (`dGR3 n`).
-- Rate ceiling `r3AC = 4823594 / 10000000 < 964719 / 2000000 = 0.4823595`.
+- Rate ceiling `r3AC = 48235094 / 100000000 < 9647019 / 20000000 = 0.48235095`.
 -/
 
 open Finset BigOSpeedrun.SubsetSum SS.Prob SS.Prob.Prog
@@ -114,7 +114,7 @@ theorem r3LA_props (n : ℕ) (c : ℕ → ℕ) :
       rw [← Int.toNat_of_nonneg hx0, ← Int.toNat_of_nonneg hy0, hxy]
   have hle : (r3LA n c).length ≤ 2 ^ mBlock cfgR3 n := by
     rw [hlen]
-    have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
+    have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3; dsimp only; omega
     calc (sumSet w bp.A).card ≤ bp.A.powerset.card := card_image_le
       _ = 2 ^ bp.A.card := card_powerset _
       _ = 2 ^ mBlock cfgR3 n := by rw [(bpOf_props hm3 w).1]
@@ -140,7 +140,7 @@ theorem r3LB_props (n : ℕ) (c : ℕ → ℕ) :
       rw [← Int.toNat_of_nonneg hx0, ← Int.toNat_of_nonneg hy0, hxy]
   have hle : (r3LB n c).length ≤ 2 ^ mBlock cfgR3 n := by
     rw [hlen]
-    have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
+    have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3; dsimp only; omega
     calc (sumSet w bp.B).card ≤ bp.B.powerset.card := card_image_le
       _ = 2 ^ bp.B.card := card_powerset _
       _ = 2 ^ mBlock cfgR3 n := by rw [(bpOf_props hm3 w).2.1]
@@ -158,8 +158,8 @@ theorem r3Tgt_eq_tOf (n t j : ℕ) :
     (((n * r3Nv n + 1) * t + j : ℕ) : ℤ) = tOf n (r3Nv n) (t : ℤ) j := by
   simp only [tOf, Cw]; push_cast; ring
 
-/-- One `LM08-R4A` target program: Pillar A harmonic sketch `hsEstProg`, Pillar B regime-adaptive
-Liu §5 stage `l5StageProg`, and factored decision `l5DecR n (Qmod n)`. -/
+/-- One `LM08-R5` target program: Pillar A harmonic sketch `hsEstProg`, Pillar B zero-regime
+`dp`-balanced Liu §5 stage `l5StageProg`, and factored decision `l5DecR n (Qmod n)`. -/
 noncomputable def r3Trun {w n : ℕ} (aN : ℕ → ℕ) (t : ℕ) (u : Fin n → Fin (r3Nv n + 1))
     (P : ℕ) [NeZero P] (j : ℕ) : Prog (BitVec w) Bool :=
   let cNat := r3cN aN u
@@ -170,15 +170,14 @@ noncomputable def r3Trun {w n : ℕ} (aN : ℕ → ℕ) (t : ℕ) (u : Fin n →
   let blkM := bpMIdx n m cZ
   let W := ∑ k ∈ range n, cNat k
   let Tgt := (n * r3Nv n + 1) * t + j
-  let rc := r4PickReg n (sumSet cZ bp.M).card
   l5TargetRun
     (hsEstProg (w := w) P (Tgt % P) wt)
-    (l5StageProg (cfgOfReg rc) (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
-      (l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat (r3LA n cNat) (r3LB n cNat)))
+    (l5StageProg cfgR3 (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
+      (l5EvalR3 n blkM W Tgt P (capR3 n) cNat (r3LA n cNat) (r3LB n cNat)))
     id
     (l5DecR n (Qmod n) cZ bp)
 
-/-- Complete probabilistic algorithm for `LM08-R4A` (`0.4823595`), matching `r3MainS` bit-for-bit. -/
+/-- Complete probabilistic algorithm for `LM08-R5` (`0.48235095`), matching `r3MainS` bit-for-bit. -/
 noncomputable def r3FullRun {w n : ℕ} (aN : ℕ → ℕ) (t : ℕ) : Prog (BitVec w) Bool :=
   letI := Classical.propDecidable (l5HighDef (fun i : Fin n => (aN i.val : ℤ)))
   letI := Classical.propDecidable (∃ S : Finset (Fin n), ∑ i ∈ S, aN i.val = t)
@@ -236,22 +235,9 @@ def r3SuFillC : Cm :=
   (.seq (.sto aL5W (.r l5I) (.r l5U))
         (.sto 2 (.r l5I) (.bin .rem (.r l5U) (.r l5P))))
 
-/-- Walk `rs` in Word-RAM, setting `(l5RhoN, l5B0N)` to the first regime with `regThresh n r.dHiNum < NM`. -/
-def r4RegimePickAux : List RegCert → Cm
-  | [] => .seq (.asg l5RhoN (.k r4Reg52.ρNum)) (.asg l5B0N (.k r4Reg52.B0Num))
-  | [r] => .seq (.asg l5RhoN (.k r.ρNum)) (.asg l5B0N (.k r.B0Num))
-  | r :: rs =>
-    .seq (.asg l5T0 (.bin .shl (.k 1) (.bin .sub (.r l5m) (.bin .div (.bin .mul (.k r.dHiNum) (.r l5N)) (.k 1000000)))))
-         (.ite (.r l5T0) (.r l5NM)
-           (.seq (.asg l5RhoN (.k r.ρNum)) (.asg l5B0N (.k r.B0Num)))
-           (r4RegimePickAux rs))
-
-/-- Select the `LM08-R4A` discrete `d_M` regime `(l5RhoN, l5B0N)` for `(l5N, l5m, l5NM)`. -/
-def r4RegimePickC : Cm := r4RegimePickAux r4Regimes
-
-/-- Per-`(u, P)` setup routine. -/
+/-- Per-`(u, P)` setup routine (zero-regime: no regime picker needed). -/
 def r3SuCode : Cm :=
-  .seq r3SuLoadC (.seq r3SuHsC (.seq (.rep l5I l5N r3SuFillC) (.seq l5SetupDictC r4RegimePickC)))
+  .seq r3SuLoadC (.seq r3SuHsC (.seq (.rep l5I l5N r3SuFillC) l5SetupDictC))
 
 /-- Per-target prologue: computes `l5Tgt`, `hsTgt = l5Tgt % P`, restores `fF, fQ, fL` and `l5P`. -/
 def r3TgInitC : Cm :=
@@ -311,7 +297,7 @@ def r3BlkC : Cm :=
 def r3TvSet : Stmt :=
   .seq (mov uM 1803) (.seq (mov uL 1804) (.seq (mov uK 1805) (mov vN 1806)))
 
-/-- Complete Route 4A (`0.4823595`) main branch statement. -/
+/-- Complete LM08-R5 (`0.48235095`) main branch statement. -/
 def r3MainS : Stmt :=
   .seq (comp r3IniC)
   (.seq (comp l5MitmC)
@@ -323,9 +309,8 @@ def r3MainS : Stmt :=
 theorem r3SuLoadC_wfB : wfcB 2300 r3SuLoadC = true := by decide +kernel
 theorem r3SuHsC_wfB : wfcB 2300 r3SuHsC = true := by decide +kernel
 theorem r3SuFillC_wfB : wfcB 2300 (.rep l5I l5N r3SuFillC) = true := by decide +kernel
-theorem r4RegimePickC_wfB : wfcB 2300 r4RegimePickC = true := by decide +kernel
 theorem r3SuCode_wfB : wfcB 2300 r3SuCode = true := by
-  rw [r3SuCode, wfcB, r3SuLoadC_wfB, wfcB, r3SuHsC_wfB, wfcB, r3SuFillC_wfB, wfcB, l5SetupDictC_wfB, r4RegimePickC_wfB]; rfl
+  rw [r3SuCode, wfcB, r3SuLoadC_wfB, wfcB, r3SuHsC_wfB, wfcB, r3SuFillC_wfB, l5SetupDictC_wfB]; rfl
 theorem r3TgInitC_wfB : wfcB 2300 r3TgInitC = true := by decide +kernel
 theorem r3DecPrepC_wfB : wfcB 2300 r3DecPrepC = true := by decide +kernel
 theorem r3DecC_wfB : wfcB 2300 (l5DecC aHsPhi) = true := l5DecC_wfB aHsPhi (by decide)
@@ -372,8 +357,7 @@ theorem r3SetupDict_pres_pre :
       hsWJT, hsWJP2, hsZpow, hsSMax, hsKa, hsTRec, hsMTay, hsLmP2, hsLmKmP2, hsRm, hsKpr, hsFftK,
       hsFftN, hsWBase, hsShiftOut, hsDGR3, hsP, hsP2, hsPm1P2, hsDCls, hsRPh, hsSkTot,
       1400, 1401, 1402, 1403, 1404, 1405, 1406, 1419, 1421, 1712, 1713, 1714, 1715, 1801, 1900])) = true := by decide +kernel
-theorem r4RegimePick_pres :
-    (wr r4RegimePickC).all (fun y => decide ((y ∉ r3PreCoreRegs ∧ y ≠ r3TpN) ∨ y = l5RhoN ∨ y = l5B0N)) = true := by decide +kernel
+
 theorem r3TgInit_pres_regs : (wr r3TgInitC).all (fun y => decide (y ∉ r3PreRegs ∨ y = l5P)) = true := by decide +kernel
 theorem r3HsChk_pres_regs : (wr hsChkC).all (fun y => decide (y ∉ r3PreRegs ∧ y ≠ l5Tgt)) = true := by decide +kernel
 theorem r3Stage_pres_regs :
@@ -471,7 +455,7 @@ theorem r3MainS_wf {E : Env} (hA : 2300 ≤ E.A) (hS : bB ≤ E.S) (hT : TLay E)
    wfRd_ok hA hS (by decide), wfRd_ok hA hS (by decide),
    trivial, comp_wf hT _ (wfcB_ok hA hS _ r3BlkC_wfB)⟩
 
-/-! ## 3. Cost Definitions & Asymptotic Rate `≤ r3AC < 964719/2000000` -/
+/-! ## 3. Cost Definitions & Asymptotic Rate `≤ r3AC < 9647019/20000000` -/
 
 def r3SuCost (n : ℕ) : ℕ :=
   let m := mBlock cfgR3 n
@@ -499,7 +483,7 @@ theorem r3TmN_suCost : r3TmN r3SuCost r3AC := by
   have hAC0 : (0 : ℝ) ≤ r3AC := by unfold r3AC; norm_num
   have h2m := r3TmN_2m
   have hm : r3TmN (fun n => mBlock cfgR3 n) 0 :=
-    r3TmN_mono (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega) r3TmN_id
+    r3TmN_mono (fun n => by unfold mBlock cfgR3; dsimp only; omega) r3TmN_id
   have hm1 : r3TmN (fun n => mBlock cfgR3 n + 1) 0 := r3TmN_add_le 0 hm (r3TmN_c 1) le_rfl le_rfl
   unfold r3SuCost; dsimp only
   have t1 := r3TmN_mul_le 0 (r3TmN_c 140) r3TmN_id (by norm_num)
@@ -528,7 +512,7 @@ theorem r3TmN_decCost : r3TmN r3DecCost r3AC := by
   have h2m := r3TmN_2m
   have hcap := r3TmN_capR3
   have hm : r3TmN (fun n => mBlock cfgR3 n) 0 :=
-    r3TmN_mono (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega) r3TmN_id
+    r3TmN_mono (fun n => by unfold mBlock cfgR3; dsimp only; omega) r3TmN_id
   have hL : r3TmN l5DecL 0 := r3TmN_add_le 0 r3TmN_id (r3TmN_c 20) le_rfl le_rfl
   have hF : r3TmN l5DecF 0 :=
     r3TmN_mono (fun n => by unfold l5DecF; omega : ∀ n, l5DecF n ≤ 2 * n + 20)
@@ -651,10 +635,7 @@ structure R3Pre (E : Env) (n b t : ℕ) (aN : ℕ → ℕ) (u : Fin n → Fin (r
   r_l5PowF : σ.reg l5PowF = 2 ^ (n - 3 * mBlock cfgR3 n)
   r_l5LogCap : σ.reg l5LogCap = r3LogCapN n
   r_l5LogExt : σ.reg l5LogExt = r3LogExtN n
-  r_l5RhoN : σ.reg l5RhoN = (r4PickReg n (sumSet (fun i : Fin n => (r3cN aN u i.val : ℤ))
-    (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M).card).ρNum
-  r_l5B0N : σ.reg l5B0N = (r4PickReg n (sumSet (fun i : Fin n => (r3cN aN u i.val : ℤ))
-    (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M).card).B0Num
+
   arrW : ∀ j < n, σ.arr aL5W j = r3cN aN u j
   arrBin : ∀ i ≤ mBlock cfgR3 n, ∀ j ≤ mBlock cfgR3 n,
     σ.arr aL5Bin (i * (mBlock cfgR3 n + 1) + j) = i.choose j
@@ -700,8 +681,7 @@ theorem R3Pre.of_pres {E : Env} {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → 
     r_l5PowM := (hr l5PowM (by decide)).trans H.r_l5PowM, r_l5PowF := (hr l5PowF (by decide)).trans H.r_l5PowF,
     r_l5LogCap := (hr l5LogCap (by decide)).trans H.r_l5LogCap,
     r_l5LogExt := (hr l5LogExt (by decide)).trans H.r_l5LogExt,
-    r_l5RhoN := (hr l5RhoN (by decide)).trans H.r_l5RhoN,
-    r_l5B0N := (hr l5B0N (by decide)).trans H.r_l5B0N,
+
     arrW := fun j hj => by rw [ha aL5W (by simp [r3PreArrs])]; exact H.arrW j hj,
     arrBin := fun i hi j hj => by rw [ha aL5Bin (by simp [r3PreArrs])]; exact H.arrBin i hi j hj,
     arrA := fun i hi => by rw [ha aL5SumA (by simp [r3PreArrs])]; exact H.arrA i hi,
@@ -876,111 +856,6 @@ private theorem r3SuHsC_den {n P : ℕ} (σ : St) (hn : 2 ^ 100 ≤ n) (hw : 4 *
     by rw [show σ4.pos = σ4a.pos from rfl, p4a, p3, show σ2.pos = σ2b.pos from rfl, p2b,
         show σ2a.pos = σ1.pos from rfl, show σ1.pos = σ1b.pos from rfl, p1b]; rfl⟩
 
-private theorem r4Regimes_small :
-    r4Regimes.all (fun r => decide (r.dHiNum ≤ 18000 ∧ r.ρNum ≤ 45000 ∧ r.B0Num ≤ 1000000 ∧
-      cc r.dHiNum ≤ 45 ∧ cc r.ρNum ≤ 45 ∧ cc r.B0Num ≤ 45)) = true := by decide +kernel
-
-private theorem r4Reg52_small :
-    r4Reg52.ρNum ≤ 45000 ∧ r4Reg52.B0Num ≤ 1000000 ∧ cc r4Reg52.ρNum ≤ 45 ∧ cc r4Reg52.B0Num ≤ 45 := by decide +kernel
-
-private theorem r4RegimePickAux_den {n NM : ℕ} (σ : St)
-    (hn : 2 ^ 100 ≤ n) (hw : 4 * n + 7 ≤ E.w) (hNM_le : NM ≤ 2 ^ mBlock cfgR3 n)
-    (rN : σ.reg l5N = n) (rm : σ.reg l5m = mBlock cfgR3 n) (rNM : σ.reg l5NM = NM) :
-    ∀ rs : List RegCert,
-      (∀ r ∈ rs, r.dHiNum ≤ 18000 ∧ r.ρNum ≤ 45000 ∧ r.B0Num ≤ 1000000 ∧
-        cc r.dHiNum ≤ 45 ∧ cc r.ρNum ≤ 45 ∧ cc r.B0Num ≤ 45) →
-      ∃ τ c, den E (r4RegimePickAux rs) σ = (.ok τ, c) ∧ c ≤ 140 * (rs.length + 1) ∧
-        τ.reg l5RhoN = (r4PickRegAux n NM rs).ρNum ∧ τ.reg l5B0N = (r4PickRegAux n NM rs).B0Num ∧
-        (∀ y, y ≠ l5T0 → y ≠ l5RhoN → y ≠ l5B0N → τ.reg y = σ.reg y) ∧
-        τ.arr = σ.arr ∧ τ.pos = σ.pos := by
-  have h2_100 : 2 ^ 100 < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) (by omega)
-  have h1w : 1 < 2 ^ E.w := Nat.one_lt_two_pow (by omega)
-  have h1M_w : 1000000 < 2 ^ E.w := lt_trans (by norm_num : 1000000 < 2 ^ 100) h2_100
-  have h2m_w : 2 ^ mBlock cfgR3 n < 2 ^ E.w :=
-    Nat.pow_lt_pow_right (by norm_num) (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
-  have hm_w : mBlock cfgR3 n < 2 ^ E.w := lt_trans Nat.lt_two_pow_self h2m_w
-  have hn_w : n < 2 ^ E.w := lt_trans Nat.lt_two_pow_self (Nat.pow_lt_pow_right (by norm_num) (by omega))
-  have hNM_w : NM < 2 ^ E.w := lt_of_le_of_lt hNM_le h2m_w
-  have h18k_n : 18000 * n < 2 ^ E.w := by
-    have h1 : 18000 ≤ 2 ^ 15 := by norm_num
-    have h2 : n ≤ 2 ^ n := Nat.lt_two_pow_self.le
-    calc 18000 * n ≤ 2 ^ 15 * 2 ^ n := Nat.mul_le_mul h1 h2
-      _ = 2 ^ (15 + n) := (pow_add _ _ _).symm
-      _ < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) (by omega)
-  have hcc1M : cc 1000000 ≤ 45 := by decide +kernel
-  have hcc1 : cc 1 ≤ 3 := by decide +kernel
-  intro rs
-  induction rs generalizing σ with
-  | nil =>
-    intro _
-    have h13 := r4Reg52_small
-    set τ1 := σ.set l5RhoN r4Reg52.ρNum
-    set τ2 := τ1.set l5B0N r4Reg52.B0Num
-    have d1 : den E (.asg l5RhoN (.k r4Reg52.ρNum)) σ = (.ok τ1, _) :=
-      al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r4Reg52.ρNum < 2 ^ E.w)])
-    have d2 : den E (.asg l5B0N (.k r4Reg52.B0Num)) τ1 = (.ok τ2, _) :=
-      al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r4Reg52.B0Num < 2 ^ E.w)])
-    refine ⟨τ2, _, den_seq d1 d2, by simp only [ecost, List.length_nil]; omega,
-      by simp [τ2, τ1, r4PickRegAux], by simp [τ2, r4PickRegAux],
-      fun y _ h2 h3 => by simp [τ2, τ1, h2, h3], rfl, rfl⟩
-  | cons r rs ih =>
-    intro hall
-    have hr := hall r List.mem_cons_self
-    cases rs with
-    | nil =>
-      set τ1 := σ.set l5RhoN r.ρNum
-      set τ2 := τ1.set l5B0N r.B0Num
-      have d1 : den E (.asg l5RhoN (.k r.ρNum)) σ = (.ok τ1, _) :=
-        al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r.ρNum < 2 ^ E.w)])
-      have d2 : den E (.asg l5B0N (.k r.B0Num)) τ1 = (.ok τ2, _) :=
-        al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r.B0Num < 2 ^ E.w)])
-      refine ⟨τ2, _, den_seq d1 d2, by simp only [ecost, List.length_singleton]; omega,
-        by simp [τ2, τ1, r4PickRegAux], by simp [τ2, r4PickRegAux],
-        fun y _ h2 h3 => by simp [τ2, τ1, h2, h3], rfl, rfl⟩
-    | cons r2 rest =>
-      have hmul_lt : r.dHiNum * n < 2 ^ E.w := lt_of_le_of_lt (Nat.mul_le_mul_right n hr.1) h18k_n
-      have hdiv_le_m : r.dHiNum * n / 1000000 ≤ mBlock cfgR3 n := by
-        have h1 : r.dHiNum * n ≤ 18000 * n := Nat.mul_le_mul_right n hr.1
-        have h2 : r.dHiNum * n / 1000000 ≤ 18000 * n / 1000000 := Nat.div_le_div_right h1
-        unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
-      have hth_w : regThresh n r.dHiNum < 2 ^ E.w :=
-        lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) (Nat.sub_le _ _)) h2m_w
-      set σ1 := σ.set l5T0 (regThresh n r.dHiNum)
-      have d0 : den E (.asg l5T0 (.bin .shl (.k 1) (.bin .sub (.r l5m) (.bin .div (.bin .mul (.k r.dHiNum) (.r l5N)) (.k 1000000))))) σ =
-          (.ok σ1, _) :=
-        al_asg rfl (by
-          simp only [ev, rN, rm, Nat.mod_eq_of_lt h1w, Nat.mod_eq_of_lt hm_w,
-            Nat.mod_eq_of_lt (by omega : r.dHiNum < 2 ^ E.w), Nat.mod_eq_of_lt hn_w, Nat.mod_eq_of_lt h1M_w]
-          rw [opv_mul hmul_lt, opv_div, opv_sub hdiv_le_m hm_w,
-            opv_shl (by rw [one_mul]; exact hth_w), one_mul]
-          exact Nat.mod_eq_of_lt hth_w)
-      have eT0 : ev E σ1 (.r l5T0) = regThresh n r.dHiNum := by simp [ev, σ1, Nat.mod_eq_of_lt hth_w]
-      have eNM : ev E σ1 (.r l5NM) = NM := by simp [ev, σ1, rNM, Nat.mod_eq_of_lt hNM_w]
-      by_cases hlt : regThresh n r.dHiNum < NM
-      · set τ1 := σ1.set l5RhoN r.ρNum
-        set τ2 := τ1.set l5B0N r.B0Num
-        have d1 : den E (.asg l5RhoN (.k r.ρNum)) σ1 = (.ok τ1, _) :=
-          al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r.ρNum < 2 ^ E.w)])
-        have d2 : den E (.asg l5B0N (.k r.B0Num)) τ1 = (.ok τ2, _) :=
-          al_asg rfl (by simp [ev, Nat.mod_eq_of_lt (by omega : r.B0Num < 2 ^ E.w)])
-        have dite := l5_den_ite_t (e1 := .r l5T0) (e2 := .r l5NM) (s2 := r4RegimePickAux (r2 :: rest))
-          rfl rfl (by rw [eT0, eNM]; exact hlt) (den_seq d1 d2)
-        refine ⟨τ2, _, den_seq d0 dite, ?_,
-          by simp [τ2, τ1, r4PickRegAux, hlt], by simp [τ2, r4PickRegAux, hlt],
-          fun y h1 h2 h3 => by simp [τ2, τ1, σ1, h1, h2, h3], rfl, rfl⟩
-        simp only [ecost, List.length_cons]; omega
-      · obtain ⟨τ2, c2, d2, hc2, rRho2, rB02, hfr2, ha2, hp2⟩ :=
-          ih σ1 (by simp [σ1, rN]) (by simp [σ1, rm]) (by simp [σ1, rNM])
-            (fun r' hr' => hall r' (List.mem_cons_of_mem _ hr'))
-        have dite := l5_den_ite_f (e1 := .r l5T0) (e2 := .r l5NM)
-          (s1 := .seq (.asg l5RhoN (.k r.ρNum)) (.asg l5B0N (.k r.B0Num)))
-          rfl rfl (by rw [eT0, eNM]; exact hlt) d2
-        refine ⟨τ2, _, den_seq d0 dite, ?_,
-          by simp [r4PickRegAux, hlt, rRho2], by simp [r4PickRegAux, hlt, rB02],
-          fun y h1 h2 h3 => (hfr2 y h1 h2 h3).trans (by simp [σ1, h1]), ha2, hp2⟩
-        simp only [ecost, List.length_cons] at hc2 ⊢; omega
-
-/-- Setup execution theorem: `r3SuCode` establishes `R3Pre`, preserves `r3TpN` (`1801`) and `pos`. -/
 theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n + 1)) (P : ℕ) [NeZero P] (σ : St)
     (hn : 2 ^ 100 ≤ n) (hA : 1 ≤ E.A) (hA_ub : E.A ≤ 2 ^ 12) (hw : 4 * n + 4 * b + 7 ≤ E.w)
     (hbig : 12 * n ≤ 25 * b) (ha : ∀ i < n, aN i < 2 ^ b) (ht : t < 2 ^ b)
@@ -997,7 +872,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
   have hnn : n ≤ 2 ^ n := Nat.lt_two_pow_self.le
   have hnw : n < 2 ^ E.w := lt_of_le_of_lt hnn (hpw n (by omega))
   have hPw : P < 2 ^ E.w := r3_pw (r3_P_le n hn20 hPm) (by omega)
-  have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
+  have hm3 : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3; dsimp only; omega
   have hCw_lt : n * r3Nv n + 1 < 2 ^ E.w :=
     r3_pw ((Nat.le_mul_of_pos_left _ (by omega : 0 < n)).trans (r3_nCw_le hn)) (by omega)
   have hSumW_le := r3_sumW_le hn aN u ha
@@ -1013,7 +888,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
   set s08 := s07.set l5LogCap (r3LogCapN n)
   set s09 := s08.set l5LogExt (r3LogExtN n)
   set σ1 := s09.set hsP P
-  have hCap_w : capR3 n < 2 ^ E.w := hpw (4823592 * n / 10000000 + 1) (by omega)
+  have hCap_w : capR3 n < 2 ^ E.w := hpw (48235092 * n / 100000000 + 1) (by omega)
   have hN2_w : n ^ 2 < 2 ^ E.w := r3_pw (e := 2 * n) (by rw [sq, two_mul, pow_add]; exact Nat.mul_le_mul hnn hnn) (by omega)
   have dLoad : den E r3SuLoadC σ = (.ok σ1, 20) := by
     have a1 : den E (.asg l5N (.r 2000)) σ = (.ok s01, 2) :=
@@ -1033,7 +908,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
     have a8 : den E (.asg l5LogCap (.r 1902)) s07 = (.ok s08, 2) :=
       al_asg rfl (by simp [ev, s07, s06, s05, s04, s03, s02, s01, hIni.t_sLogCap, Nat.mod_eq_of_lt (by unfold r3LogCapN; omega : r3LogCapN n < 2 ^ E.w)])
     have a9 : den E (.asg l5LogExt (.r 1903)) s08 = (.ok s09, 2) :=
-      al_asg rfl (by simp [ev, s08, s07, s06, s05, s04, s03, s02, s01, hIni.t_sLogExt, Nat.mod_eq_of_lt (by unfold r3LogExtN mBlock cfgR3 cfgOfReg; dsimp only; omega : r3LogExtN n < 2 ^ E.w)])
+      al_asg rfl (by simp [ev, s08, s07, s06, s05, s04, s03, s02, s01, hIni.t_sLogExt, Nat.mod_eq_of_lt (by unfold r3LogExtN mBlock cfgR3; dsimp only; omega : r3LogExtN n < 2 ^ E.w)])
     have a10 : den E (.asg hsP (.r r3TpP)) s09 = (.ok σ1, 2) :=
       al_asg rfl (by simp [ev, s09, s08, s07, s06, s05, s04, s03, s02, s01, rP, Nat.mod_eq_of_lt hPw])
     exact den_seq a1 (den_seq a2 (den_seq a3 (den_seq a4 (den_seq a5
@@ -1122,7 +997,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
   have hA2m : E.A * (4 * 2 ^ mBlock cfgR3 n + 4) ≤ 2 ^ (E.w - 1) := by
     have h1 : 4 * 2 ^ mBlock cfgR3 n + 4 ≤ 2 ^ (mBlock cfgR3 n + 3) := by
       rw [pow_add]; have := Nat.one_le_two_pow (n := mBlock cfgR3 n); omega
-    exact r3_pwA hA_ub h1 (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+    exact r3_pwA hA_ub h1 (by unfold mBlock cfgR3; dsimp only; omega)
   obtain ⟨τ3, c3, d3, hc3, rW3, rPM3, rPF3, rRM3, rNM3, rNA3, rNB3, hBin3,
       ⟨LA, LB, hArrA3, hLenA3, hPairA3, hMemA3, hArrB3, hLenB3, hPairB3, hMemB3⟩, hfr3, ha3, hp3⟩ :=
     l5SetupDictC_den (E := E) n (mBlock cfgR3 n) (r3cN aN u) σ2 hA (by omega) hm3 (by omega) hm1_lt hSumW_w hAn hAb hA2m
@@ -1149,39 +1024,22 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
       rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
     simp only [σ2, St.set_reg, hne.1, ↓reduceIte]
     exact hI2.2.1 r hne.1 hne.2
-  -- 5. Run `r4RegimePickC` to select discrete `d_M` regime `(l5RhoN, l5B0N)`
-  have hNM_le_2m : (sumSet (fun i : Fin n => (r3cN aN u i.val : ℤ))
-      (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M).card ≤ 2 ^ mBlock cfgR3 n := by
-    calc (sumSet (fun i : Fin n => (r3cN aN u i.val : ℤ))
-            (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M).card
-        ≤ (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M.powerset.card := card_image_le
-      _ = 2 ^ (bpOf n (mBlock cfgR3 n) (fun i => (r3cN aN u i.val : ℤ))).M.card := card_powerset _
-      _ = 2 ^ mBlock cfgR3 n := by rw [(bpOf_props hm3 _).2.2.1]
-  obtain ⟨τ4, c4, d4, hc4, rRho4, rB04, hfr4, ha4, hp4⟩ :=
-    r4RegimePickAux_den (E := E) τ3 hn (by omega) hNM_le_2m
-      ((hReg3h l5N (by decide)).trans rN1h)
-      (by rw [hReg3h l5m (by decide), h1h_keep l5m (by decide)]; simp [σ1, s09, s08, s07, s06, s05, s04, s03, s02])
-      rNM3 r4Regimes (fun r hr => of_decide_eq_true (List.all_eq_true.mp r4Regimes_small r hr))
-  have hc4_le : c4 ≤ 7560 := hc4.trans (by decide)
+  -- 5. Zero-regime: no regime picker needed (`τ4 := τ3`).
+  let τ4 := τ3
   have hReg4 : ∀ r ∈ [512, hsN, hsF, hsQ2F, hsQmod, hsQShift, hsEpsD, hsTwopi,
       hsWJT, hsWJP2, hsZpow, hsSMax, hsKa, hsTRec, hsMTay, hsLmP2, hsLmKmP2, hsRm, hsKpr, hsFftK,
       hsFftN, hsWBase, hsShiftOut, hsDGR3, hsP, hsP2, hsPm1P2, hsDCls, hsRPh, hsSkTot,
       1400, 1401, 1402, 1403, 1404, 1405, 1406, 1407, 1408, 1409, 1410, 1411, 1412, 1413, 1414, 1415,
-      1419, 1421, 1712, 1713, 1714, 1715, 1801, 1900], τ4.reg r = τ3.reg r := fun r hr => by
-    have hne : r ≠ l5T0 ∧ r ≠ l5RhoN ∧ r ≠ l5B0N := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
-    exact hfr4 r hne.1 hne.2.1 hne.2.2
-  have hall : den E r3SuCode σ = (.ok τ4, 20 + (c1h + (c2 + (c3 + c4)))) :=
-    den_seq dLoad (den_seq d1h (den_seq d2 (den_seq d3 d4)))
+      1419, 1421, 1712, 1713, 1714, 1715, 1801, 1900], τ4.reg r = τ3.reg r := fun _ _ => rfl
+  have hall : den E r3SuCode σ = (.ok τ4, 20 + (c1h + (c2 + c3))) :=
+    den_seq dLoad (den_seq d1h (den_seq d2 d3))
   have hArr3_orig : ∀ a ∈ [9, 10, aHsE16Re, aHsE16Im, aHsWJ, aHsWJP, aHsRs, aHsSkOff],
       τ4.arr a = σ.arr a := fun a ha' => by
-    rw [ha4]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ha'
     rcases ha' with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
       (rw [ha3 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)];
        exact hI2.2.2.1 _ (by decide) (by decide))
-  refine ⟨τ4, _, hall, ?_, ?_, ?_, by rw [hp4, hp3]; exact hI2.2.2.2⟩
+  refine ⟨τ4, _, hall, ?_, ?_, ?_, by rw [hp3]; exact hI2.2.2.2⟩
   · unfold r3SuCost; dsimp only; omega
   · exact {
       hn := hn, hA := hA, hA_ub := hA_ub, hw := hw, hbig := hbig, ha := ha, ht := ht,
@@ -1193,7 +1051,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
         hWJP := fun j hj => by rw [hArr3_orig aHsWJP (by simp)]; exact hIni.hWJP j hj
         hRs := fun s hs => by rw [hArr3_orig aHsRs (by simp), hArr3_orig aHsSkOff (by simp)]; exact hIni.hRs s hs
         hWt := fun i => by
-          rw [ha4, ha3 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+          rw [ha3 2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
           exact (hI2.1 i.val i.isLt).2 },
       r_fH := by rw [hReg4 fH (by decide), hReg3h fH (by decide), h1h_keep fH (by decide)]; simp [σ1, s09, s08, s07, s06, s05, s04, s03, s02, s01, hIni.fix.rH],
       rN := by rw [hReg4 hsN (by decide), hReg3h hsN (by decide), h1h_keep hsN (by decide)]; simp [σ1, s09, s08, s07, s06, s05, s04, s03, s02, s01, hIni.rN],
@@ -1246,13 +1104,13 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
       r_l5PowF := (hReg4 l5PowF (by decide)).trans rPF3,
       r_l5LogCap := by rw [hReg4 l5LogCap (by decide), hReg3h l5LogCap (by decide), h1h_keep l5LogCap (by decide)]; simp [σ1, s09, s08],
       r_l5LogExt := by rw [hReg4 l5LogExt (by decide), hReg3h l5LogExt (by decide), h1h_keep l5LogExt (by decide)]; simp [σ1, s09],
-      r_l5RhoN := rRho4, r_l5B0N := rB04,
+
       arrW := fun j hj => by
-        rw [ha4, ha3 aL5W (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+        rw [ha3 aL5W (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
         exact (hI2.1 j hj).1,
-      arrBin := fun i hi j hj => by rw [ha4]; exact hBin3 i hi j hj,
-      arrA := fun i hi => by rw [ha4]; exact hArrA3 i hi,
-      arrB := fun i hi => by rw [ha4]; exact hArrB3 i hi }
+      arrBin := fun i hi j hj => hBin3 i hi j hj,
+      arrA := fun i hi => hArrA3 i hi,
+      arrB := fun i hi => hArrB3 i hi }
   · rw [hReg4 r3TpN (by decide), hReg3h r3TpN (by decide), h1h_keep r3TpN (by decide)]
     simp [σ1, s09, s08, s07, s06, s05, s04, s03, s02, s01, hIni.t_tpN]
 
@@ -1553,7 +1411,7 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
   have hpw : ∀ k, k ≤ 4 * n + 4 * b + 6 → 2 ^ k < 2 ^ E.w := fun k hk =>
     Nat.pow_lt_pow_right (by norm_num) (by omega)
   have hnn : n ≤ 2 ^ n := Nat.lt_two_pow_self.le
-  have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega
+  have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3; dsimp only; omega
   have h1w : 1 < 2 ^ E.w := Nat.one_lt_two_pow (by omega)
   have hPw : P < 2 ^ E.w := r3_pw (r3_P_le n hn20 H3.hPm) (by omega)
   have hQ_pos : 0 < Qmod n := by unfold Qmod; positivity
@@ -1601,8 +1459,8 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
     have hLA_le' : LA.length ≤ 2 ^ m := hLA_le
     have hLB_le' : LB.length ≤ 2 ^ m := hLB_le
     have hE_cap : E.A * (4 * capR3 n + 4) ≤ 2 ^ (E.w - 1) := by
-      have h1 : 4 * capR3 n + 4 ≤ 2 ^ (4823592 * n / 10000000 + 4) := by
-        unfold capR3; rw [show 4 * 2 ^ (4823592 * n / 10000000 + 1) + 4 = 4 * (2 ^ (4823592 * n / 10000000 + 1) + 1) by ring]
+      have h1 : 4 * capR3 n + 4 ≤ 2 ^ (48235092 * n / 100000000 + 4) := by
+        unfold capR3; rw [show 4 * 2 ^ (48235092 * n / 100000000 + 1) + 4 = 4 * (2 ^ (48235092 * n / 100000000 + 1) + 1) by ring]
         exact r3_mono (r3_mul (show 4 ≤ 2 ^ 2 by norm_num) (r3_succ le_rfl)) (by omega)
       exact r3_pwA hA_ub h1 (by omega)
     have hAL_dec : E.A * (l5DecL n + 2) ≤ 2 ^ (E.w - 1) :=
@@ -1610,19 +1468,19 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
     have hAN_A : E.A * (2 * LA.length + 2) ≤ 2 ^ (E.w - 1) :=
       r3_pwA hA_ub (by have : 2 * LA.length + 2 ≤ 2 ^ (m + 2) := by
                          rw [show 2 ^ (m + 2) = 4 * 2 ^ m by ring]; have := Nat.one_le_two_pow (n := m); omega
-                       exact this) (by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega)
+                       exact this) (by unfold m mBlock cfgR3; dsimp only; omega)
     have hAN_B : E.A * (2 * LB.length + 2) ≤ 2 ^ (E.w - 1) :=
       r3_pwA hA_ub (by have : 2 * LB.length + 2 ≤ 2 ^ (m + 2) := by
                          rw [show 2 ^ (m + 2) = 4 * 2 ^ m by ring]; have := Nat.one_le_two_pow (n := m); omega
-                       exact this) (by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega)
+                       exact this) (by unfold m mBlock cfgR3; dsimp only; omega)
     have hAfnd : E.A * (4 * fnd.length + 4) ≤ 2 ^ (E.w - 1) :=
       le_trans (Nat.mul_le_mul_left _ (by omega : 4 * fnd.length + 4 ≤ 4 * capR3 n + 4)) hE_cap
-    have hfnd_w : fnd.length < 2 ^ E.w := lt_of_le_of_lt hFnd_le (hpw (4823592 * n / 10000000 + 1) (by omega))
+    have hfnd_w : fnd.length < 2 ^ E.w := lt_of_le_of_lt hFnd_le (hpw (48235092 * n / 100000000 + 1) (by omega))
     have hSumR_w : (fnd.length : ℤ) * 2 ^ (2 * m + l5DecF n + 5) < 2 ^ (E.w - 2) := by
-      have h1 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) ≤ 2 ^ (4823592 * n / 10000000 + 1 + (2 * m + l5DecF n + 5)) :=
+      have h1 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) ≤ 2 ^ (48235092 * n / 100000000 + 1 + (2 * m + l5DecF n + 5)) :=
         r3_mul hFnd_le le_rfl
       have h2 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) < 2 ^ (E.w - 2) :=
-        r3_pw2 h1 (by unfold m mBlock cfgR3 cfgOfReg l5DecF; dsimp only; omega)
+        r3_pw2 h1 (by unfold m mBlock cfgR3 l5DecF; dsimp only; omega)
       exact_mod_cast h2
     have hA_bd : ∀ x : ℤ, |x| ≤ ((DClass n P + 1 : ℕ) : ℤ) * 2 ^ (n + 22) + 2 →
         |x| * 2 ^ (n + l5DecF n - dGR3 n) < 2 ^ (E.w - 2) := fun x hx => by
@@ -1645,7 +1503,7 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
         (r3_pw (r3_mul (show 2 ≤ 2 ^ 1 by norm_num) hQ_le) (by omega))
         (r3_pw2 hQ_le (by omega)) (r3_pw hW_le (by omega))
         (lt_of_le_of_lt (by omega : 11 * n + 200 ≤ 16 * n) (r3_pw (r3_mul (show 16 ≤ 2 ^ 4 by norm_num) hnn) (by omega)))
-        (by unfold l5DecF; omega) (r3_pw2 le_rfl (by unfold m mBlock cfgR3 cfgOfReg l5DecF; dsimp only; omega))
+        (by unfold l5DecF; omega) (r3_pw2 le_rfl (by unfold m mBlock cfgR3 l5DecF; dsimp only; omega))
         hSumR_w (hA_bd A_out.1 hA1_abs) (hA_bd A_out.2 hA2_abs) (hpw _ (by unfold l5DecF dGR3; omega))
         hAL_dec hAN_A hAN_B hAfnd hfnd_w le_rfl hLA_lt hLB_lt hLA_le hLB_le hLA_mem hLB_mem
         (fun cw hcw => ⟨hFnd_val cw hcw, lt_trans (r3_clWord_lt_two_pow_n hm3 hLA_le (hFnd_val cw hcw)) (hpw n (by omega))⟩)
@@ -1747,43 +1605,35 @@ theorem r3TgC_den (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNa
         (by
           simp only [r3PreArrs, List.mem_cons, List.not_mem_nil, or_false] at ha
           rcases ha with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> omega))
-  -- Step 3: `l5StageC`
-  set rc := r4PickReg n (sumSet cZ bp.M).card
-  have hrc : checkRegCert rc = true := r4PickReg_ok n _
-  have hNM_le_2m : (sumSet cZ bp.M).card ≤ 2 ^ m := by
-    have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega
-    calc (sumSet cZ bp.M).card ≤ bp.M.powerset.card := card_image_le
-      _ = 2 ^ bp.M.card := card_powerset _
-      _ = 2 ^ m := by rw [(bpOf_props hm3 cZ).2.2.1]
-  have hbnd := r4PickReg_bounds H2.hNM_gt hNM_le_2m
+  -- Step 3: `l5StageC` (zero-regime)
   have hW_le : W ≤ 2 ^ (n / 1000 + b) := r3_sumW_le hn aN u H.ha
   have hTgt_le : Tgt ≤ 2 ^ (n / 1000 + b) := r3_tgt_le hn H.ht hj
   have hP_ks_cap : P * (5 * W + Tgt + 2) * (capR3 n + 1) < 2 ^ E.w := by
     have hks : 5 * W + Tgt + 2 ≤ 2 ^ (n / 1000 + b + 3) := by
       rw [pow_add]; norm_num; have := Nat.one_le_two_pow (n := n / 1000 + b); omega
-    have hcap1 : capR3 n + 1 ≤ 2 ^ (4823592 * n / 10000000 + 2) := by unfold capR3; exact r3_succ le_rfl
+    have hcap1 : capR3 n + 1 ≤ 2 ^ (48235092 * n / 100000000 + 2) := by unfold capR3; exact r3_succ le_rfl
     exact r3_pw (r3_mul (r3_mul hP_le hks) hcap1) (by omega)
   have hE_cap : E.A * (4 * capR3 n + 4) ≤ 2 ^ (E.w - 1) := by
-    have h1 : 4 * capR3 n + 4 ≤ 2 ^ (4823592 * n / 10000000 + 4) := by
-      unfold capR3; rw [show 4 * 2 ^ (4823592 * n / 10000000 + 1) + 4 = 4 * (2 ^ (4823592 * n / 10000000 + 1) + 1) by ring]
+    have h1 : 4 * capR3 n + 4 ≤ 2 ^ (48235092 * n / 100000000 + 4) := by
+      unfold capR3; rw [show 4 * 2 ^ (48235092 * n / 100000000 + 1) + 4 = 4 * (2 ^ (48235092 * n / 100000000 + 1) + 1) by ring]
       exact r3_mono (r3_mul (show 4 ≤ 2 ^ 2 by norm_num) (r3_succ le_rfl)) (by omega)
     exact r3_pwA hA_ub h1 (by omega)
   obtain ⟨hLA_lt, hLA_mem, hLA_pos, hLA_le⟩ := r3LA_props n cNat
   obtain ⟨hLB_lt, hLB_mem, hLB_pos, hLB_le⟩ := r3LB_props n cNat
   obtain ⟨τ3, c3, d3, hc3, hp3, hArrFnd3, rFnd3, _, hFnd_le, hFnd_val, hEval_eq, hfr3, _⟩ :=
-    l5StageC_den (E := E) rc hrc ρw hρ n W Tgt P n (capR3 n) (r3LogCapN n) (r3LogExtN n) cNat LA LB τ2
+    l5StageC_den (E := E) ρw hρ n W Tgt P n (capR3 n) (r3LogCapN n) (r3LogExtN n) cNat LA LB τ2
       (by omega) hA (by omega) (mem_primeSet hPm).2.1.le (r3_pw (r3_mul hP_le hP_le) (by omega))
-      hP_ks_cap (hpw (n + m + 4) (by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega))
+      hP_ks_cap (hpw (n + m + 4) (by unfold m mBlock cfgR3; dsimp only; omega))
       hE_cap (Nat.pow_le_pow_right (by norm_num) (by omega)) le_rfl
       (by have := r3_bitsFor_le (show 1 ≤ n by omega) (r3_mono hP_le (by omega)); omega)
       (by have := r3_bitsFor_le (show 1 ≤ n by omega) (r3_mono hP_le (by omega)); omega)
-      (by unfold r3LogCapN; exact lt_of_le_of_lt (by omega : 4823592 * n / 10000000 + 2 ≤ n) (lt_trans Nat.lt_two_pow_self (hpw n (by omega))))
-      (by unfold capR3 r3LogCapN; rw [show 4823592 * n / 10000000 + 2 = (4823592 * n / 10000000 + 1) + 1 by omega, pow_succ]; have := Nat.one_le_two_pow (n := 4823592 * n / 10000000 + 1); omega)
-      rfl le_rfl hbnd.1 hLA_pos hLB_pos hLA_lt.nodup hLB_lt.nodup hLA_le hLB_le hLA_mem hLB_mem
+      (by unfold r3LogCapN; exact lt_of_le_of_lt (by omega : 48235092 * n / 100000000 + 2 ≤ n) (lt_trans Nat.lt_two_pow_self (hpw n (by omega))))
+      (by unfold capR3 r3LogCapN; rw [show 48235092 * n / 100000000 + 2 = (48235092 * n / 100000000 + 1) + 1 by omega, pow_succ]; have := Nat.one_le_two_pow (n := 48235092 * n / 100000000 + 1); omega)
+      rfl le_rfl H2.hNM_gt hLA_pos hLB_pos hLA_lt.nodup hLB_lt.nodup hLA_le hLB_le hLA_mem hLB_mem
       H2.r_l5N H2.r_l5m H2.r_l5f H2.r_l5P H2.r_l5Ka H2.r_l5LcP H2.r_l5Cap H2.r_l5Wtot
       H2.r_l5RM H2.r_l5NM H2.r_l5NA H2.r_l5NB H2.r_l5PowM H2.r_l5PowF
       ((hfr2 l5Tgt r3HsChk_nwr_tgt).trans rTgt1)
-      H2.r_l5LogCap H2.r_l5LogExt H2.r_l5RhoN H2.r_l5B0N H2.arrW H2.arrBin H2.arrA H2.arrB
+      H2.r_l5LogCap H2.r_l5LogExt H2.arrW H2.arrBin H2.arrA H2.arrB
   have hStage_arr : ∀ a, a ∉ r3Sa l5StageC → τ3.arr a = τ2.arr a := r3_den_arrF E l5StageC τ2 τ3 (by rw [d3])
   have hStage_pres_reg : ∀ y, y ∈ r3PreRegs ∨ y = hsOk ∨ y = hsA1 ∨ y = hsA2 → y ∉ wr l5StageC := fun y hy hm => by
     have h := of_decide_eq_true (List.all_eq_true.mp r3Stage_pres_regs y hm)
@@ -1805,10 +1655,10 @@ theorem r3TgC_den (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNa
   have rA2_3 : τ3.reg hsA2 = τ2.reg hsA2 := hfr3 hsA2 (hStage_pres_reg hsA2 (Or.inr (Or.inr (Or.inr rfl))))
   -- Step 4: `r3TgDecC`
   set chkP := hsEstProg (w := E.w) P (Tgt % P) wt
-  set stP := l5StageProg (cfgOfReg rc) (w := E.w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
-    (l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat LA LB)
-  set fnd := (l5EvalWordsR3 (cfgOfReg rc) n m blkM W Tgt P (capR3 n) cNat LA LB
-    (runP (seqL (l5ScheduleR3 n (sumSet cZ bp.M).card) fun k => l5DrawTrial P m (m1Layer (cfgOfReg rc) m k) (n ^ 2)) ρw τ2.pos).1).1
+  set stP := l5StageProg cfgR3 (w := E.w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
+    (l5EvalR3 n blkM W Tgt P (capR3 n) cNat LA LB)
+  set fnd := (l5EvalWordsR3 cfgR3 n m blkM W Tgt P (capR3 n) cNat LA LB
+    (runP (seqL (l5ScheduleR3 n (sumSet cZ bp.M).card) fun k => l5DrawTrial P m (m1Layer cfgR3 m k) (n ^ 2)) ρw τ2.pos).1).1
   obtain ⟨τ4, c4, d4, hc4, hp4, hO4, H4, rj4⟩ :=
     r3TgDecC_den (E := E) τ3 H3 fnd (runP chkP ρw σ.pos).1
       (by rw [rOk3, ← hp1]; exact hOk2)
@@ -1823,7 +1673,7 @@ theorem r3TgC_den (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNa
       ((runP chkP ρw σ.pos).1.elim false (fun r => l5DecR n (Qmod n) cZ bp r.1 r.2
         (runP stP ρw (runP chkP ρw σ.pos).2).1),
        (runP stP ρw (runP chkP ρw σ.pos).2).2) := by
-    simp [r3Trun, l5TargetRun, rc, chkP, stP, cNat, cZ, wt, m, bp, blkM, W, Tgt, LA, LB, runP_bind, runP_ret]
+    simp [r3Trun, l5TargetRun, chkP, stP, cNat, cZ, wt, m, bp, blkM, W, Tgt, LA, LB, runP_bind, runP_ret]
   have hSt_pos : (runP stP ρw (runP chkP ρw σ.pos).2).2 = τ3.pos := by
     simp only [stP, l5StageProg, runP_bind, runP_ret]; rw [hp3, hp2, hp1]
   have hSt_val : (runP stP ρw (runP chkP ρw σ.pos).2).1 = fnd.toFinset.image (decodeClWord n m blkM LA LB) := by
@@ -2201,18 +2051,18 @@ theorem r3MainS_hl (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toN
   have hA2m : E.A * (4 * 2 ^ mBlock cfgR3 n + 4) ≤ 2 ^ (E.w - 1) := by
     have h1 : 4 * 2 ^ mBlock cfgR3 n + 4 ≤ 2 ^ (mBlock cfgR3 n + 3) := by
       rw [pow_add]; have := Nat.one_le_two_pow (n := mBlock cfgR3 n); omega
-    exact r3_pwA hA_ub h1 (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+    exact r3_pwA hA_ub h1 (by unfold mBlock cfgR3; dsimp only; omega)
   have hAM : E.A * (4 * (l5CapMitm n * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2)) + 2 * l5CapMitm n +
       2 * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2) + 8) ≤ 2 ^ (E.w - 1) := by
     have h1 : l5CapMitm n ≤ 2 ^ (mBlock cfgR3 n) := by
       unfold l5CapMitm; exact Nat.pow_le_pow_right (by norm_num) (Nat.sub_le _ _)
     have h2 : l5CapMitm n * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2) ≤ 2 ^ (n / 2 + 3) :=
-      r3_mono (r3_mul h1 le_rfl) (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+      r3_mono (r3_mul h1 le_rfl) (by unfold mBlock cfgR3; dsimp only; omega)
     have h3 : 4 * (l5CapMitm n * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2)) + 2 * l5CapMitm n +
         2 * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2) + 8 ≤ 2 ^ (n + 5) := by
-      have ha' : l5CapMitm n ≤ 2 ^ (n / 2 + 3) := r3_mono h1 (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+      have ha' : l5CapMitm n ≤ 2 ^ (n / 2 + 3) := r3_mono h1 (by unfold mBlock cfgR3; dsimp only; omega)
       have hb' : 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2) ≤ 2 ^ (n / 2 + 3) :=
-        Nat.pow_le_pow_right (by norm_num) (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+        Nat.pow_le_pow_right (by norm_num) (by unfold mBlock cfgR3; dsimp only; omega)
       have hc' : 2 ^ (n / 2 + 3) ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) (by omega)
       have hd' : 2 ^ (n + 5) = 32 * 2 ^ n := by rw [pow_add]; ring
       have he' : 1 ≤ 2 ^ n := Nat.one_le_two_pow

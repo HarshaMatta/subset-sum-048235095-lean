@@ -2,9 +2,9 @@ import Submission.Fast.HL.R3Top
 import Submission.Fast.Assembly.Top
 
 /-!
-# Error Bound for the LM08-R4A (`0.48236`) Algorithm (`Assembly/R3Err.lean`)
+# Error Bound for the LM08-R5 (`0.48235095`) Algorithm (`Assembly/R3Err.lean`)
 
-Proves `r3_er_main`: for all large `n`, every `b ≤ 2^(n/2^23)`, and every input `(aN, t)` with
+Proves `r3_er_main`: for all large `n`, every `b ≤ 2^(n/2^28)`, and every input `(aN, t)` with
 `aN i, t < 2^b`, the concrete probabilistic program `r3FullRun` (which `r3MainS` executes bit-for-bit)
 errs with probability at most `1/3`:
 - Case 1 (`l5HighDef aZ`): deterministic exact block-MITM, error = `0 ≤ 1/3`.
@@ -29,7 +29,7 @@ private theorem vcQ_mod_tgt {n P Q : ℕ} [NeZero P] [NeZero Q] (c : Fin n → �
 
 open Classical in
 /-- Per-tie-vector prime-averaged error bound for `r3Trun` under `¬ IsoBad` and `¬ l5HighDef`. -/
-theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23))
+theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 28))
     (hHsErr : ∀ (w P t : ℕ) [NeZero P], P.Prime → 2 ^ Harmonic.L0R3 n < P →
       P ≤ 2 ^ (Harmonic.L0R3 n + k0R3 n) → 4 * n ≤ w → ∀ (wt : Fin n → ℕ),
       E (hsEstProg (w := w) P t wt)
@@ -70,16 +70,11 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
   have hNM : 2 ^ (m - 18 * n / 1000) < (sumSet cZ bp.M).card := by
     have h := not_l5HighDef_imp_hNM aZ u hLo
     simpa only [Impl.HL.l5CapMitm, bp, m, ← hcEq] using h
-  obtain ⟨rc, hrc_eq⟩ : ∃ rc : RegCert, rc = r4PickReg n (sumSet cZ bp.M).card := ⟨_, rfl⟩
-  have hrc : checkRegCert rc = true := by rw [hrc_eq]; exact r4PickReg_ok n _
   have hNM_le : (sumSet cZ bp.M).card ≤ 2 ^ m := by
-    have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega
+    have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3; dsimp only; omega
     calc (sumSet cZ bp.M).card ≤ bp.M.powerset.card := card_image_le
       _ = 2 ^ bp.M.card := card_powerset _
       _ = 2 ^ m := by rw [(bpOf_props hm3 cZ).2.2.1]
-  have hbnd : regThresh n rc.dHiNum < (sumSet cZ bp.M).card ∧
-      (sumSet cZ bp.M).card ≤ regThresh n rc.dLoNum := by
-    rw [hrc_eq]; exact r4PickReg_bounds hNM hNM_le
   obtain ⟨hLA_lt, hLA_mem, _, hLA_le⟩ := r3LA_props n cNat
   obtain ⟨hLB_lt, hLB_mem, _, hLB_le⟩ := r3LB_props n cNat
   -- Per-target stage error function `eSt P j`
@@ -88,8 +83,8 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
     if hP : P = 0 then 0
     else
       haveI : NeZero P := ⟨hP⟩
-      E (l5StageProg (cfgOfReg rc) (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
-          (l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat LA LB))
+      E (l5StageProg cfgR3 (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
+          (l5EvalR3 n blkM W Tgt P (capR3 n) cNat LA LB))
         (fun S => if S = aliasClasses cZ P (Tgt : ℤ) bp then (0 : ℝ) else 1)
   -- Per-prime error bound via `allRun_err`, `l5TargetRun_err`, and `hsEstProg_err`
   have hPrime : ∀ P ∈ primeSet (r3L0 n) (r3k0 n),
@@ -115,13 +110,12 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
       congr 1; funext o; cases o with
       | none => rfl
       | some r => simp only [Option.elim_some]; rw [vcQ_mod_tgt cZ Tgt r.1]
-    have hES_j : E (l5StageProg (cfgOfReg rc) (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
-          (l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat LA LB))
+    have hES_j : E (l5StageProg cfgR3 (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card)
+          (l5EvalR3 n blkM W Tgt P (capR3 n) cNat LA LB))
         (fun S => if S = aliasClasses cZ P (Tgt : ℤ) bp then (0 : ℝ) else 1) ≤ eSt P j := by
       simp only [eSt, hPne, ↓reduceDIte]; exact le_rfl
     unfold r3Trun
     dsimp only
-    rw [← hrc_eq]
     exact l5TargetRun_err (P := P) (Q := Qmod n) cZ (Tgt : ℤ) bp (l5DecR n (Qmod n) cZ bp)
       (l5DecR_spec n (Qmod n) cZ bp) _ _ id (U_hs n) hEC_j (eSt P j) hES_j
   -- Per-target prime-averaged stage bound via `l5Stage_err_R3`
@@ -135,24 +129,33 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
       if hP : P = 0 then ∅
       else
         have : NeZero P := ⟨hP⟩
-        l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat LA LB L
+        l5EvalR3 n blkM W Tgt P (capR3 n) cNat LA LB L
     have hEq : avg (primeSet (r3L0 n) (r3k0 n)) (fun P => eSt P j) =
         avg (primeSet (Liu5.L0R3 n) (r3k0 n)) (fun P =>
-          E (l5StageProg (cfgOfReg rc) (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card) (evalP P))
+          E (l5StageProg cfgR3 (w := w) P m (n ^ 2) (l5ScheduleR3 n (sumSet cZ bp.M).card) (evalP P))
             (fun S => if S = aliasClasses cZ P (Tgt : ℤ) bp then (0 : ℝ) else 1)) := by
       unfold avg r3L0; refine congrArg (· / _) (sum_congr rfl fun P hPm => ?_)
       have hPne : P ≠ 0 := (mem_primeSet hPm).1.ne_zero
       simp only [eSt, evalP, hPne, ↓reduceDIte, Tgt]
-    rw [hEq]
-    exact l5Stage_err_R3 rc hrc (w := w) hn100k (r3k0 n) (r3ErB n b) hk0 hErB.1
+    have hm_eq : m = mBlockR4 n := by unfold m mBlock mBlockR4 cfgR3; dsimp only; simp
+    have hNM' : 2 ^ (mBlockR4 n - 18 * n / 1000) < (sumSet cZ (bpOf n (mBlockR4 n) cZ).M).card := by
+      rw [← hm_eq]; exact hNM
+    have hEq' : avg (primeSet (r3L0 n) (r3k0 n)) (fun P => eSt P j) =
+        avg (primeSet (Liu5.L0R3 n) (r3k0 n)) (fun P =>
+          E (l5StageProg cfgR3 (w := w) P (mBlockR4 n) (n ^ 2)
+              (l5ScheduleR3 n (sumSet cZ (bpOf n (mBlockR4 n) cZ).M).card) (evalP P))
+            (fun S => if S = aliasClasses cZ P (Tgt : ℤ) (bpOf n (mBlockR4 n) cZ) then (0 : ℝ) else 1)) := by
+      rw [← hm_eq]; exact hEq
+    rw [hEq']
+    exact l5Stage_err_R3 (w := w) hn100k (r3k0 n) (r3ErB n b) hk0 hErB.1
       (fun c hc => r3_hwn n (by omega) w hw4n c (le_trans hc (by unfold mBlockR4; omega)))
-      (r3_hwP n hn20 w hw4n) cZ (Tgt : ℤ) hBt hbnd.1 hbnd.2 evalP
+      (r3_hwP n hn20 w hw4n) cZ (Tgt : ℤ) hBt hNM' evalP
       (fun P hP hPm => by
         have hPne : P ≠ 0 := hP.out
-        have hEqE : evalP P = l5EvalR3 rc n blkM W Tgt P (capR3 n) cNat LA LB := by
+        have hEqE : evalP P = l5EvalR3 n blkM W Tgt P (capR3 n) cNat LA LB := by
           funext L; simp only [evalP, hPne, ↓reduceDIte]
-        rw [hEqE]
-        exact l5EvalR3_spec rc hrc hn100k (mem_primeSet hPm).2.1.le cNat LA LB le_rfl
+        rw [hEqE, ← hm_eq]
+        exact l5EvalR3_spec hn100k (mem_primeSet hPm).2.1.le cNat LA LB le_rfl
           hLA_lt.nodup hLB_lt.nodup hLA_le hLB_le hLA_mem hLB_mem)
   -- Combine via `avg_list_sum` + `list_sum_le_const`
   calc avg (primeSet (r3L0 n) (r3k0 n)) (fun P =>
@@ -173,11 +176,11 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
     _ = ((n * r3Nv n + 1 : ℕ) : ℝ) * (U_hs n + UES_R3 n) := by simp
 
 open Classical in
-/-- **Master Error Theorem for `LM08-R4A` (`0.48236`)**:
-Eventually for all `n ≥ N1`, every `b ≤ 2^(n/2^23)`, and every input `(aN, t)` with `aN i, t < 2^b`,
+/-- **Master Error Theorem for `LM08-R5` (`0.48235095`)**:
+Eventually for all `n ≥ N1`, every `b ≤ 2^(n/2^28)`, and every input `(aN, t)` with `aN i, t < 2^b`,
 `r3FullRun` errs with probability at most `1/3`. -/
 theorem r3_er_main :
-    ∃ N1, ∀ n ≥ N1, ∀ {b : ℕ}, b ≤ 2 ^ (n / 2 ^ 23) →
+    ∃ N1, ∀ n ≥ N1, ∀ {b : ℕ}, b ≤ 2 ^ (n / 2 ^ 28) →
       ∀ (aN : ℕ → ℕ) (t : ℕ), (∀ i : Fin n, aN i < 2 ^ b) → t < 2 ^ b →
         E (r3FullRun (w := BigOSpeedrun.SubsetSum.wordLength n b) (n := n) aN t)
           (wrongInd (fun i : Fin n => (aN i.val : ℤ)) (t : ℤ)) ≤ 1 / 3 := by

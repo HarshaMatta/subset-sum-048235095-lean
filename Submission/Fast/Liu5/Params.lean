@@ -4,16 +4,18 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic
 
 /-!
-# Exact binomial entropy bounds and 14-regime `d_M`-adaptive Liu §5 parameters (`LM08-R4A`)
+# Exact binomial entropy bounds and zero-regime `dp`-balanced Liu §5 parameters (`LM08-R5`)
 
 1. `binom_max_term_ge`: elementary, zero-Stirling lower bound on the modal binomial coefficient:
    for `0 < p < 1` and `j* ≤ N` satisfying `(j* : ℝ) ≤ (N + 1) * p < (j* + 1 : ℝ)`,
    `(1 / (N + 1)) * p^{-j*} * (1 - p)^{-(N - j*)} ≤ C(N, j*)`.
 2. `choose_shift_ge`: shifting `j` by `d` loses at most a polynomial factor `(N + 1)^d`.
-3. `Liu5Cfg` / `cfgOfReg` / `r4PickReg`: clean record of the regime-indexed layer parameters
-   `(m, m₁, m₂, j₁, j₂, K₁, K₂, K, a₁, R_k)` for `LM08-R4A` (`τ = 4823592/10000000`,
-   `η = 52323328/100000000`, `μ = 32907/100000`, `δ_M = 18/1000`, partitioned into 14 contiguous
-   certified regimes `r4Reg00`..`r4Reg52` over `d_M ∈ [0, 0.018]`).
+3. `Liu5Cfg` / `cfgR3`: single zero-regime `dp`-parameterized asymmetric `(j₁ ≠ j₂, m₁)` join
+   at `μ = 1/3` (`m = n / 3`, `f = n - 3m ∈ {0, 1, 2}`, `e₁ = 0`):
+   - `r₀ = 1672194 / 10^8`
+   - `S(m, k) = ⌊r₀ m⌋ + ⌊|m - 2k|² / m⌋` (`cs = 4`)
+   - `dj(m, k) = ⌊3961 |m - 2k| / 20000⌋` (`cj = 3961 / 10000`)
+   - `(j₁, j₂) = ((S + dj)/2, (S - dj)/2)` for `2k ≤ m`, swapped for `2k > m`.
 -/
 
 open Finset Real
@@ -140,138 +142,90 @@ theorem choose_le_mul_succ (N j : ℕ) (hj : j < N) :
       _ = (N - j) * N.choose j := h
       _ ≤ (N + 1) * N.choose j := Nat.mul_le_mul_right _ (by omega)
 
-/-- Exact integer Liu §5 layer parameters for input size `n` and rational parameters
-`(μ = μNum/μDen, ρ = ρNum/ρDen, B₀ = B0Num/B0Den ≈ 1 - h(ρ) - ρ)`. -/
+/-- Exact integer Liu §5 configuration record (single zero-regime `LM08-R5` config at `μ = 1/3`). -/
 structure Liu5Cfg where
   μNum : ℕ
   μDen : ℕ
-  ρNum : ℕ
-  ρDen : ℕ
   δNum : ℕ
   δDen : ℕ
   ηNum : ℕ
   ηDen : ℕ
   τNum : ℕ
   τDen : ℕ
-  B0Num : ℕ
-  B0Den : ℕ
 
-/-- Shared block size `mBlockR4 n = ⌊32907 n / 100000⌋` (identical across all 14 `LM08-R4A` regimes). -/
-def mBlockR4 (n : ℕ) : ℕ := 32907 * n / 100000
+/-- Shared block size `mBlockR4 n = n / 3` (`μ = 1/3`, leftover `f = n - 3m ∈ {0, 1, 2}`). -/
+def mBlockR4 (n : ℕ) : ℕ := n / 3
 
-/-- Concrete `Liu5Cfg` instantiated for a given `LM08-R4A` regime `rc : RegCert`. -/
-def cfgOfReg (rc : SS.Fast.Harmonic.RegCert) : Liu5Cfg where
-  μNum := 32907
-  μDen := 100000
-  ρNum := rc.ρNum
-  ρDen := 1000000
+/-- Canonical zero-regime configuration for `LM08-R5` (`9647019 / 20000000 = 0.48235095`). -/
+def cfgR3 : Liu5Cfg where
+  μNum := 1
+  μDen := 3
   δNum := 18
   δDen := 1000
-  ηNum := 52323328
-  ηDen := 100000000
-  τNum := 4823592
-  τDen := 10000000
-  B0Num := rc.B0Num
-  B0Den := 1000000
-
-/-- Canonical block-geometry config for `LM08-R4A` (`mBlock cfgR3 n = mBlockR4 n = 32907 * n / 100000`). -/
-def cfgR3 : Liu5Cfg := cfgOfReg SS.Fast.Harmonic.r4Reg00
+  ηNum := 523223091
+  ηDen := 1000000000
+  τNum := 48235092
+  τDen := 100000000
 
 /-- Block size `m = ⌊μ n⌋`. -/
 def mBlock (cfg : Liu5Cfg) (n : ℕ) : ℕ := cfg.μNum * n / cfg.μDen
 
-theorem mBlock_cfgOfReg (rc : SS.Fast.Harmonic.RegCert) (n : ℕ) :
-    mBlock (cfgOfReg rc) n = mBlockR4 n := rfl
+theorem mBlock_cfgR3 (n : ℕ) : mBlock cfgR3 n = mBlockR4 n := by
+  unfold mBlock cfgR3 mBlockR4; simp
 
-theorem mBlock_cfgR3 (n : ℕ) : mBlock cfgR3 n = mBlockR4 n := rfl
+/-- `|m - 2k|` in pure `ℕ` arithmetic. -/
+def absDiff2 (m k : ℕ) : ℕ := if 2 * k ≤ m then m - 2 * k else 2 * k - m
 
-/-- Regime threshold `2 ^ (mBlockR4 n - dNum * n / 1000000)`. -/
-def regThresh (n dNum : ℕ) : ℕ := 2 ^ (mBlockR4 n - dNum * n / 1000000)
+/-- Total flip sum `S(m, k) = ⌊1672194 * m / 10^8⌋ + ⌊|m - 2k|² / m⌋` (`r₀ = 0.01672194, cs = 4`). -/
+def sSumLayer (m k : ℕ) : ℕ :=
+  let d := absDiff2 m k
+  1672194 * m / 100000000 + d * d / m
 
-/-- Walk a contiguous regime chain, picking the first regime with `regThresh n rc.dHiNum < NM`. -/
-def r4PickRegAux (n NM : ℕ) : List SS.Fast.Harmonic.RegCert → SS.Fast.Harmonic.RegCert
-  | [] => SS.Fast.Harmonic.r4Reg52
-  | [r] => r
-  | r :: rs => if regThresh n r.dHiNum < NM then r else r4PickRegAux n NM rs
+/-- Flip asymmetry `dj(m, k) = ⌊3961 * |m - 2k| / 20000⌋` (`cj = 0.3961`, zero-kink: `S > dj` always). -/
+def djLayer (m k : ℕ) : ℕ :=
+  3961 * absDiff2 m k / 20000
 
-/-- Chosen `LM08-R4A` discrete `d_M` regime for `(n, NM)`. -/
-def r4PickReg (n NM : ℕ) : SS.Fast.Harmonic.RegCert :=
-  r4PickRegAux n NM SS.Fast.Harmonic.r4Regimes
+/-- Larger and smaller flip counts `jBig = ⌊(S + dj)/2⌋`, `jSml = ⌊(S - dj)/2⌋`. -/
+def jBigLayer (m k : ℕ) : ℕ := (sSumLayer m k + djLayer m k) / 2
+def jSmlLayer (m k : ℕ) : ℕ := (sSumLayer m k - djLayer m k) / 2
 
-private theorem r4PickRegAux_mem {n NM : ℕ} :
-    ∀ (rs : List SS.Fast.Harmonic.RegCert), rs ≠ [] → r4PickRegAux n NM rs ∈ rs
-  | [], h => absurd rfl h
-  | [_], _ => by simp [r4PickRegAux]
-  | r :: r2 :: rest, _ => by
-    unfold r4PickRegAux
-    split_ifs
-    · exact List.mem_cons_self
-    · exact List.mem_cons_of_mem _ (r4PickRegAux_mem (r2 :: rest) (by simp))
+/-- Zero-regime asymmetric `dp`-balanced flip counts `(j₁, j₂)`:
+`(jBig, jSml)` when `2k ≤ m`, swapped when `2k > m`. -/
+def j1Layer (_cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
+  if 2 * k ≤ m then jBigLayer m k else jSmlLayer m k
 
-theorem r4PickReg_mem (n NM : ℕ) : r4PickReg n NM ∈ SS.Fast.Harmonic.r4Regimes :=
-  r4PickRegAux_mem SS.Fast.Harmonic.r4Regimes SS.Fast.Harmonic.r4Regimes_nonempty
+def j2Layer (_cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
+  if 2 * k ≤ m then jSmlLayer m k else jBigLayer m k
 
-theorem r4PickReg_ok (n NM : ℕ) : SS.Fast.Harmonic.checkRegCert (r4PickReg n NM) = true :=
-  List.all_eq_true.mp SS.Fast.Harmonic.r4Regimes_ok _ (r4PickReg_mem n NM)
+/-- Zero-regime balanced split size `m₁ = m - k + j₁ - j₂` (so `k = j₁ + (m - m₁ - j₂)` identically). -/
+def m1Layer (_cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
+  if 2 * k ≤ m then m - k + jBigLayer m k - jSmlLayer m k
+  else m - k - (jBigLayer m k - jSmlLayer m k)
 
-private theorem r4PickRegAux_bounds {n NM : ℕ}
-    (hlo : 2 ^ (mBlockR4 n - 18 * n / 1000) < NM) :
-    ∀ (prev : ℕ) (rs : List SS.Fast.Harmonic.RegCert),
-      rs ≠ [] → SS.Fast.Harmonic.checkRegChain prev rs = true →
-      NM ≤ regThresh n prev →
-      let rc := r4PickRegAux n NM rs
-      regThresh n rc.dHiNum < NM ∧ NM ≤ regThresh n rc.dLoNum
-  | _, [], hne, _, _ => absurd rfl hne
-  | prev, [r], _, hch, hhi => by
-    simp only [SS.Fast.Harmonic.checkRegChain, Bool.and_eq_true, decide_eq_true_eq] at hch
-    dsimp only [r4PickRegAux]
-    refine ⟨?_, by rwa [hch.1]⟩
-    unfold regThresh
-    rw [hch.2, show 18000 * n / 1000000 = 18 * n / 1000 by omega]
-    exact hlo
-  | prev, r :: r2 :: rest, _, hch, hhi => by
-    unfold SS.Fast.Harmonic.checkRegChain at hch
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hch
-    dsimp only [r4PickRegAux]
-    split_ifs with hgt
-    · exact ⟨hgt, by rwa [hch.1]⟩
-    · exact r4PickRegAux_bounds hlo r.dHiNum (r2 :: rest) (by simp) hch.2 (by omega)
-
-theorem r4PickReg_bounds {n NM : ℕ}
-    (hlo : 2 ^ (mBlockR4 n - 18 * n / 1000) < NM) (hhi : NM ≤ 2 ^ mBlockR4 n) :
-    let rc := r4PickReg n NM
-    regThresh n rc.dHiNum < NM ∧ NM ≤ regThresh n rc.dLoNum := by
-  have h0 : NM ≤ regThresh n 0 := by simpa [regThresh] using hhi
-  exact r4PickRegAux_bounds hlo 0 SS.Fast.Harmonic.r4Regimes
-    SS.Fast.Harmonic.r4Regimes_nonempty SS.Fast.Harmonic.r4Regimes_chain h0
-
-/-- Layer split `m₁ = round(((1 - ρ) m - k) / (1 - 2ρ))` in pure `ℕ` arithmetic. -/
-def m1Layer (cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
-  let num := (cfg.ρDen - cfg.ρNum) * m - cfg.ρDen * k
-  let den := cfg.ρDen - 2 * cfg.ρNum
-  (2 * num + den) / (2 * den)
-
-/-- Exact modal flip count `j₁ = ⌊(m₁ + 1) * ρ⌋` and forced `j₂ = j₁ + (m - m₁) - k`. -/
-def j1Layer (cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
-  ((m1Layer cfg m k + 1) * cfg.ρNum) / cfg.ρDen
-
-def j2Layer (cfg : Liu5Cfg) (m k : ℕ) : ℕ :=
-  j1Layer cfg m k + (m - m1Layer cfg m k) - k
-
-/-- Balanced deterministic split `|E₁| ∈ [0, n - 3m]` of the leftover block `E` at layer `k`:
-`e₁ = clamp(⌊f/2 - B₀ (m₁ - m/2)⌋, 0, f)` where `f = n - 3m`. -/
-def e1Layer (cfg : Liu5Cfg) (n m k : ℕ) : ℕ :=
-  let f := n - 3 * m
-  let m1 := m1Layer cfg m k
-  if 2 * m1 ≥ m then
-    let shift := cfg.B0Num * (2 * m1 - m) / (2 * cfg.B0Den)
-    if shift ≥ f / 2 then 0 else f / 2 - shift
-  else
-    let shift := cfg.B0Num * (m - 2 * m1) / (2 * cfg.B0Den)
-    min f (f / 2 + shift)
+/-- Leftover split `e₁ = 0` (`f = n - 3m ∈ {0, 1, 2}` is absorbed into the `2^30` constant factor). -/
+def e1Layer (_cfg : Liu5Cfg) (_n _m _k : ℕ) : ℕ := 0
 
 /-- Trial count per layer `R_k = ⌈64 * (n + 1)² * C(m, k) / N_M⌉`. -/
 def trialsLayer (n m k NM : ℕ) : ℕ :=
   (64 * (n + 1) ^ 2 * m.choose k + NM - 1) / NM
+
+/-- Exact `k ↔ m - k` symmetry of `absDiff2`, `sSumLayer`, `djLayer`, `jBigLayer`, `jSmlLayer`. -/
+theorem absDiff2_symm (m k : ℕ) (hk : k ≤ m) : absDiff2 m (m - k) = absDiff2 m k := by
+  unfold absDiff2; split_ifs <;> omega
+
+theorem sSumLayer_symm (m k : ℕ) (hk : k ≤ m) : sSumLayer m (m - k) = sSumLayer m k := by
+  unfold sSumLayer; rw [absDiff2_symm m k hk]
+
+theorem djLayer_symm (m k : ℕ) (hk : k ≤ m) : djLayer m (m - k) = djLayer m k := by
+  unfold djLayer; rw [absDiff2_symm m k hk]
+
+theorem jBigLayer_symm (m k : ℕ) (hk : k ≤ m) : jBigLayer m (m - k) = jBigLayer m k := by
+  unfold jBigLayer; rw [sSumLayer_symm m k hk, djLayer_symm m k hk]
+
+theorem jSmlLayer_symm (m k : ℕ) (hk : k ≤ m) : jSmlLayer m (m - k) = jSmlLayer m k := by
+  unfold jSmlLayer; rw [sSumLayer_symm m k hk, djLayer_symm m k hk]
+
+theorem jSmlLayer_le_jBigLayer (m k : ℕ) : jSmlLayer m k ≤ jBigLayer m k := by
+  unfold jSmlLayer jBigLayer; omega
 
 end SS.Fast.Liu5

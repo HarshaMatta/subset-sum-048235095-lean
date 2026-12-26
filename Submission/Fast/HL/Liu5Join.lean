@@ -2063,13 +2063,8 @@ theorem sideAllRecs_recValid {isRight : Bool} {W Tgt P a s_sh L eStart eLen base
   rw [hu.2.1, hdiv, l5_testBit_sum_two_pow, decide_eq_true_eq]
   exact hPsub hd
 
-private theorem e1Layer_le_f (cfg : Liu5Cfg) (n m k : ℕ) : e1Layer cfg n m k ≤ n - 3 * m := by
-  unfold e1Layer; dsimp only
-  have hdiv : (n - 3 * m) / 2 ≤ n - 3 * m := Nat.div_le_self _ _
-  split_ifs
-  · exact Nat.zero_le _
-  · exact le_trans (Nat.sub_le _ _) hdiv
-  · exact Nat.min_le_left _ _
+private theorem e1Layer_le_f (cfg : Liu5Cfg) (n m k : ℕ) : e1Layer cfg n m k ≤ n - 3 * m :=
+  Nat.zero_le _
 
 /-- Pair-level exact bridge between `(l5PairOK, l5PairWord)` and `(binAddOK, binAddSet, decodeClWord)`. -/
 theorem l5Pair_spec (cfg : Liu5Cfg) {n m blkM k W Tgt : ℕ} {LA LB : List ℕ} {M₁ M₂ : Finset (Fin n)}

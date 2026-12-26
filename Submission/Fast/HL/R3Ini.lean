@@ -48,23 +48,23 @@ def r3ESMax : Ex := .bin .div (.bin .mul (.k 366) (.r 2000)) (.k 10000)
 def r3EN2 : Ex := .bin .mul (.r 2000) (.r 2000)
 def r3ETRec : Ex := .bin .mul (.k 3) (.r 2000)
 def r3EMTay : Ex := .bin .mul (.k 2) (.r 2000)
-def r3ELm : Ex := .bin .div (.bin .mul (.k 4823594) (.r 2000)) (.k 10000000)
+def r3ELm : Ex := .bin .div (.bin .mul (.k 48235094) (.r 2000)) (.k 100000000)
 def r3EKm : Ex := .bin .add (.r 2201) (.k 4)
 def r3ELmKm : Ex := .bin .add r3ELm r3EKm
 def r3ERm : Ex := r3P2 (.bin .add (.bin .div r3ELmKm (.k 2)) (.k 1))
 def r3EKpr : Ex := .bin .mul (.k 128) (.r 2000)
 def r3EFftK : Ex := .bin .add r3ELmKm (.k 2)
-def r3EWBaseExp : Ex := .bin .div (.bin .mul (.k 4823592) (.r 2000)) (.k 10000000)
+def r3EWBaseExp : Ex := .bin .div (.bin .mul (.k 48235092) (.r 2000)) (.k 100000000)
 def r3EWBase : Ex := r3P2 r3EWBaseExp
 def r3EShiftOut : Ex := r3P2 (.bin .sub r3EF (.bin .add (.r 2000) (.k 20)))
 def r3EDGR3 : Ex := .bin .sub (.bin .add (.r 2000) (.k 20)) r3E4Lg1
 def r3ECw : Ex := .bin .add (.bin .mul (.r 2000) (.r 2202)) (.k 1)
-def r3EL0 : Ex := .bin .add (.bin .div (.bin .mul (.k 52323328) (.r 2000)) (.k 100000000)) (.k 1)
+def r3EL0 : Ex := .bin .add (.bin .div (.bin .mul (.k 523223091) (.r 2000)) (.k 1000000000)) (.k 1)
 def r3EL0k0 : Ex := .bin .add r3EL0 r3EKm
 def r3ER0 : Ex := r3P2 (.bin .add (.bin .div r3EL0k0 (.k 2)) (.k 1))
 def r3ECapExp : Ex := .bin .add r3EWBaseExp (.k 1)
 def r3ELogCap : Ex := .bin .add r3ECapExp (.k 1)
-def r3Em : Ex := .bin .div (.bin .mul (.k 32907) (.r 2000)) (.k 100000)
+def r3Em : Ex := .bin .div (.r 2000) (.k 3)
 def r3Ef : Ex := .bin .sub (.r 2000) (.bin .mul (.k 3) r3Em)
 def r3ELogExt : Ex := .bin .add (.bin .add r3Em r3Ef) (.k 1)
 def r3ECapMitm : Ex := r3P2 (.bin .sub r3Em (.bin .div (.bin .mul (.k 18) (.r 2000)) (.k 1000)))
@@ -342,10 +342,10 @@ theorem r3IniC_den (n b t : ℕ) (a : ℕ → ℕ) (σ : St)
   have e30 : ev E τ1 (.r 2202) = 30 * n := ev_r' r1_30 h30n_w
   have hlv_w : Nat.log2 (30 * n) < 2 ^ E.w := lt_of_le_of_lt (Nat.log2_le_self _) h30n_w
   have eLv : ev E τ1 (.r 2203) = Nat.log2 (30 * n) := ev_r' r1_lv hlv_w
-  have hk_w : ∀ k, k ≤ 100000000 → k < 2 ^ E.w := fun k hk => hlt k 27 (by omega) (by omega)
-  have hcn_w : ∀ c, c ≤ 100000000 → c * n < 2 ^ E.w := fun c hc => hlt (c * n) (n + 27)
-    (by calc c * n ≤ 2 ^ 27 * 2 ^ n := Nat.mul_le_mul (by omega) hnn
-          _ = 2 ^ (n + 27) := by rw [← pow_add, add_comm]) (by omega)
+  have hk_w : ∀ k, k ≤ 1000000000 → k < 2 ^ E.w := fun k hk => hlt k 30 (by omega) (by omega)
+  have hcn_w : ∀ c, c ≤ 1000000000 → c * n < 2 ^ E.w := fun c hc => hlt (c * n) (n + 30)
+    (by calc c * n ≤ 2 ^ 30 * 2 ^ n := Nat.mul_le_mul (by omega) hnn
+          _ = 2 ^ (n + 30) := by rw [← pow_add, add_comm]) (by omega)
   have hF_w : F_hs n < 2 ^ E.w := hlt (F_hs n) (n + 2) (by unfold F_hs; rw [pow_add]; norm_num; omega) (by omega)
   have eF : ev E τ1 r3EF = F_hs n :=
     ev_div (ev_mul (ev_k (hk_w 11 (by omega))) evN (hcn_w 11 (by omega))) (ev_k (hk_w 5 (by omega)))
@@ -378,7 +378,7 @@ theorem r3IniC_den (n b t : ℕ) (a : ℕ → ℕ) (σ : St)
   have eMTay : ev E τ1 r3EMTay = tayDegR3 n := ev_mul (ev_k (hk_w 2 (by omega))) evN hMTay_w
   have hLm_le : LmR3 n ≤ n := by unfold LmR3; omega
   have eLm : ev E τ1 r3ELm = LmR3 n :=
-    ev_div (ev_mul (ev_k (hk_w 4823594 (by omega))) evN (hcn_w 4823594 (by omega))) (ev_k (hk_w 10000000 (by omega)))
+    ev_div (ev_mul (ev_k (hk_w 48235094 (by omega))) evN (hcn_w 48235094 (by omega))) (ev_k (hk_w 100000000 (by omega)))
   have hKm_le : kmR3 n ≤ n := by unfold kmR3; omega
   have eKm : ev E τ1 r3EKm = kmR3 n := ev_add eLg (ev_k (hk_w 4 (by omega))) (by omega)
   have hLmKm_le : LmR3 n + kmR3 n ≤ 2 * n := by omega
@@ -396,8 +396,8 @@ theorem r3IniC_den (n b t : ℕ) (a : ℕ → ℕ) (σ : St)
   have eFftK : ev E τ1 r3EFftK = fftExpR3 n := ev_add eLmKm (ev_k (hk_w 2 (by omega))) (by omega)
   have hFftN_w : 2 ^ fftExpR3 n < 2 ^ E.w := hpw _ (by omega)
   have eFftN : ev E τ1 (r3P2 r3EFftK) = 2 ^ fftExpR3 n := r3_ev_p2 eFftK hFftN_w
-  have eWBaseExp : ev E τ1 r3EWBaseExp = 4823592 * n / 10000000 :=
-    ev_div (ev_mul (ev_k (hk_w 4823592 (by omega))) evN (hcn_w 4823592 (by omega))) (ev_k (hk_w 10000000 (by omega)))
+  have eWBaseExp : ev E τ1 r3EWBaseExp = 48235092 * n / 100000000 :=
+    ev_div (ev_mul (ev_k (hk_w 48235092 (by omega))) evN (hcn_w 48235092 (by omega))) (ev_k (hk_w 100000000 (by omega)))
   have hWBase_w : WBase n < 2 ^ E.w := hpw _ (by omega)
   have eWBase : ev E τ1 r3EWBase = WBase n := r3_ev_p2 eWBaseExp hWBase_w
   have hN20_w : n + 20 < 2 ^ E.w := lt_of_le_of_lt (by omega : n + 20 ≤ 2 * n) (hcn_w 2 (by omega))
@@ -424,31 +424,32 @@ theorem r3IniC_den (n b t : ℕ) (a : ℕ → ℕ) (σ : St)
   have eCs : ev E τ1 (.bin .mul r3ECw (.r 2005)) = (n * r3Nv n + 1) * t := ev_mul eCw eT hCs_w
   have hL0_le : r3L0 n ≤ n := by unfold r3L0 Liu5.L0R3; omega
   have eL0 : ev E τ1 r3EL0 = r3L0 n :=
-    ev_add (ev_div (ev_mul (ev_k (hk_w 52323328 (by omega))) evN (hcn_w 52323328 (by omega)))
-      (ev_k (hk_w 100000000 (by omega)))) (ev_k h1w) (by omega)
+    ev_add (ev_div (ev_mul (ev_k (hk_w 523223091 (by omega))) evN (hcn_w 523223091 (by omega)))
+      (ev_k (hk_w 1000000000 (by omega)))) (ev_k h1w) (by omega)
   have hL0k0_le : r3L0 n + r3k0 n ≤ 2 * n := by unfold r3k0 k0R3; omega
   have eL0k0 : ev E τ1 r3EL0k0 = r3L0 n + r3k0 n := ev_add eL0 eKm (by omega)
   have eR0 : ev E τ1 r3ER0 = r3R0 n :=
     r3_ev_p2 (ev_add (ev_div eL0k0 (ev_k (hk_w 2 (by omega)))) (ev_k h1w) (by omega)) (hpw _ (by omega))
-  have eCapExp : ev E τ1 r3ECapExp = 4823592 * n / 10000000 + 1 := ev_add eWBaseExp (ev_k h1w) (by omega)
+  have eCapExp : ev E τ1 r3ECapExp = 48235092 * n / 100000000 + 1 := ev_add eWBaseExp (ev_k h1w) (by omega)
   have hCapR3_w : capR3 n < 2 ^ E.w := hpw _ (by omega)
   have eCapR3 : ev E τ1 (r3P2 r3ECapExp) = capR3 n := r3_ev_p2 eCapExp hCapR3_w
   have hLogCap_w : r3LogCapN n < 2 ^ E.w := by unfold r3LogCapN; omega
   have eLogCap : ev E τ1 r3ELogCap = r3LogCapN n := by
-    have heq : r3LogCapN n = (4823592 * n / 10000000 + 1) + 1 := by unfold r3LogCapN; omega
+    have heq : r3LogCapN n = (48235092 * n / 100000000 + 1) + 1 := by unfold r3LogCapN; omega
     rw [heq]; exact ev_add eCapExp (ev_k h1w) (by omega)
-  have hm_le : mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
-  have evM : ev E τ1 r3Em = mBlock cfgR3 n :=
-    ev_div (ev_mul (ev_k (hk_w 32907 (by omega))) evN (hcn_w 32907 (by omega))) (ev_k (hk_w 100000 (by omega)))
-  have h3m_le : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
+  have hm_le : mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3; dsimp only; omega
+  have evM : ev E τ1 r3Em = mBlock cfgR3 n := by
+    rw [show mBlock cfgR3 n = n / 3 by unfold mBlock cfgR3; dsimp only; simp]
+    exact ev_div evN (ev_k (hk_w 3 (by omega)))
+  have h3m_le : 3 * mBlock cfgR3 n ≤ n := by unfold mBlock cfgR3; dsimp only; omega
   have eF_blk : ev E τ1 r3Ef = n - 3 * mBlock cfgR3 n :=
     ev_sub evN (ev_mul (ev_k (hk_w 3 (by omega))) evM (by omega)) h3m_le hnw
   have hLogExt_w : r3LogExtN n < 2 ^ E.w := by unfold r3LogExtN; omega
   have eLogExt : ev E τ1 r3ELogExt = r3LogExtN n := ev_add (ev_add evM eF_blk (by omega)) (ev_k h1w) hLogExt_w
-  have hCapM_w : l5CapMitm n < 2 ^ E.w := hpw _ (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+  have hCapM_w : l5CapMitm n < 2 ^ E.w := hpw _ (by unfold mBlock cfgR3; dsimp only; omega)
   have eCapM : ev E τ1 r3ECapMitm = l5CapMitm n := by
     have h18 := ev_div (ev_mul (ev_k (hk_w 18 (by omega))) evN (hcn_w 18 (by omega))) (ev_k (hk_w 1000 (by omega)))
-    have hsub := ev_sub evM h18 (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega) (by omega)
+    have hsub := ev_sub evM h18 (by unfold mBlock cfgR3; dsimp only; omega) (by omega)
     exact r3_ev_p2 hsub hCapM_w
   have lk2 : ∀ y e v, r3IniL.lookup y = some e → ev E τ1 e = v → v < 2 ^ E.w → τ2.reg y = v := fun y e v hlk he hv => by
     rw [iniSetL_lookup τ1 y e r3IniL τ1 r3IniL_nodup hlk, he, Nat.mod_eq_of_lt hv]

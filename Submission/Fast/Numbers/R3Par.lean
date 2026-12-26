@@ -6,16 +6,16 @@ import Submission.Fast.HL.Liu5Dec
 import Submission.Fast.HL.Liu5Mitm
 
 /-!
-# LM08-R4A Parameters, Word-Size Bounds, `HsEnv` Construction, and Time Rates (`964719 / 2000000 = 0.48236`)
+# LM08-R5 Parameters, Word-Size Bounds, `HsEnv` Construction, and Time Rates (`9647019 / 20000000 = 0.48235095`)
 
-Self-contained numerics module for the modular `LM08-R4A` (`0.48236`) assembly combining:
+Self-contained numerics module for the modular `LM08-R5` (`0.48235095`) assembly combining:
 - Pillar A (`Harmonic/*`, `HL/Hs*`): Harmonic Sketch Estimator (`hsEstProg`, `hsChkC`) with
-  `F_hs n = 11*n/5`, `Qmod n = 2^(4*(log2 n + 1))`, `LmR3 n = 4823594*n/10000000`, `TRecR3 n = 3*n`,
-  and single-target error `U_hs n = 2^(-1e-8 n)`.
-- Pillar B (`Liu5/*`, `HL/Liu5*`): 14-regime `d_M`-adaptive Liu §5 Oriented Join + Factored Decision
-  (`m = 32907*n/100000`, `L0 = 52323328*n/100000000 + 1`, `capR3 n = 2^(4823592*n/10000000 + 1)`,
+  `F_hs n = 11*n/5`, `Qmod n = 2^(4*(log2 n + 1))`, `LmR3 n = 48235094*n/100000000`, `TRecR3 n = 3*n`,
+  and single-target error `U_hs n = 2^(-5e-9 n)`.
+- Pillar B (`Liu5/*`, `HL/Liu5*`): Zero-regime, zero-kink `dp`-balanced asymmetric `(j₁ ≠ j₂, m₁)` Liu §5 Join
+  (`m = n / 3`, `L0 = 523223091*n/1000000000 + 1`, `capR3 n = 2^(48235092*n/100000000 + 1)`,
   high-deficiency MITM threshold `l5CapMitm n = 2^(m - 18*n/1000)`).
-- Dispatcher split `12 * n ≤ 25 * x.bits` (`0.48 < 0.48236` for DP, `w ≥ 5.92 * n + 7` for main).
+- Dispatcher split `12 * n ≤ 25 * x.bits` (`0.48 < 0.48235095` for DP, `w ≥ 5.92 * n + 7` for main).
 -/
 
 open Filter Topology Finset BigOSpeedrun.SubsetSum
@@ -34,7 +34,7 @@ def r3k0 (n : ℕ) : ℕ := Harmonic.k0R3 n
 def r3K0 (n : ℕ) : ℕ := n ^ 2
 def r3R0 (n : ℕ) : ℕ := 2 ^ ((r3L0 n + r3k0 n) / 2 + 1)
 def r3Rm (n : ℕ) : ℕ := 2 ^ ((LmR3 n + kmR3 n) / 2 + 1)
-def r3LogCapN (n : ℕ) : ℕ := 4823592 * n / 10000000 + 2
+def r3LogCapN (n : ℕ) : ℕ := 48235092 * n / 100000000 + 2
 def r3LogExtN (n : ℕ) : ℕ := mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1
 def r3CapMitm (n : ℕ) : ℕ := l5CapMitm n
 def r3ErB (n b : ℕ) : ℕ := n / 1000 + b + Nat.log2 n + 5
@@ -195,7 +195,7 @@ theorem zOneF_le_two (F n : ℕ) : zOneF F n ≤ 2 * 2 ^ F := by
 
 /-! ## 4. Bit Budget `r3ErB` & Low-Deficiency Total Error `≤ 1 / 3` -/
 
-theorem r3_erB_spec {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23))
+theorem r3_erB_spec {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 28))
     (aN : ℕ → ℕ) (t : ℕ) (ha : ∀ i : Fin n, aN i < 2 ^ b) (ht : t < 2 ^ b) :
     (r3ErB n b : ℝ) ≤ BmaxR3 n ∧
     ∀ (u : Fin n → Fin (r3Nv n + 1)) (j : ℕ), j ≤ n * r3Nv n →
@@ -214,23 +214,23 @@ theorem r3_erB_spec {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 23
     exact r3_mono h1 (by omega)
   constructor
   · unfold BmaxR3 r3ErB
-    have h1 : n / 1000 + b + Nat.log2 n + 5 ≤ 2 * n * 2 ^ (n / 2 ^ 23) := by
-      have hY : 1 ≤ 2 ^ (n / 2 ^ 23) := Nat.one_le_two_pow
-      have h5 : n ≤ n * 2 ^ (n / 2 ^ 23) := Nat.le_mul_of_pos_right _ hY
-      have h6 : 2 ^ (n / 2 ^ 23) ≤ n * 2 ^ (n / 2 ^ 23) := Nat.le_mul_of_pos_left _ (by omega)
-      have h7 : 2 * n * 2 ^ (n / 2 ^ 23) = n * 2 ^ (n / 2 ^ 23) + n * 2 ^ (n / 2 ^ 23) := by ring
+    have h1 : n / 1000 + b + Nat.log2 n + 5 ≤ 2 * n * 2 ^ (n / 2 ^ 28) := by
+      have hY : 1 ≤ 2 ^ (n / 2 ^ 28) := Nat.one_le_two_pow
+      have h5 : n ≤ n * 2 ^ (n / 2 ^ 28) := Nat.le_mul_of_pos_right _ hY
+      have h6 : 2 ^ (n / 2 ^ 28) ≤ n * 2 ^ (n / 2 ^ 28) := Nat.le_mul_of_pos_left _ (by omega)
+      have h7 : 2 * n * 2 ^ (n / 2 ^ 28) = n * 2 ^ (n / 2 ^ 28) + n * 2 ^ (n / 2 ^ 28) := by ring
       norm_num at hlog; omega
-    have h1' : ((n / 1000 + b + Nat.log2 n + 5 : ℕ) : ℝ) ≤ 2 * n * ((2 ^ (n / 2 ^ 23) : ℕ) : ℝ) := by exact_mod_cast h1
-    have h2 : ((2 ^ (n / 2 ^ 23) : ℕ) : ℝ) ≤ (2 : ℝ) ^ ((1 / 2 ^ 23 : ℝ) * (n : ℝ)) := by
+    have h1' : ((n / 1000 + b + Nat.log2 n + 5 : ℕ) : ℝ) ≤ 2 * n * ((2 ^ (n / 2 ^ 28) : ℕ) : ℝ) := by exact_mod_cast h1
+    have h2 : ((2 ^ (n / 2 ^ 28) : ℕ) : ℝ) ≤ (2 : ℝ) ^ ((1 / 2 ^ 28 : ℝ) * (n : ℝ)) := by
       push_cast; rw [← Real.rpow_natCast]
       refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
-      have : ((n / 2 ^ 23 : ℕ) : ℝ) ≤ (n : ℝ) / ((2 ^ 23 : ℕ) : ℝ) := Nat.cast_div_le
+      have : ((n / 2 ^ 28 : ℕ) : ℝ) ≤ (n : ℝ) / ((2 ^ 28 : ℕ) : ℝ) := Nat.cast_div_le
       have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
       norm_num at *; linarith
-    calc ((n / 1000 + b + Nat.log2 n + 5 : ℕ) : ℝ) ≤ 2 * n * ((2 ^ (n / 2 ^ 23) : ℕ) : ℝ) := h1'
-      _ ≤ 2 * n * (2 : ℝ) ^ ((1 / 2 ^ 23 : ℝ) * (n : ℝ)) := by gcongr
-      _ ≤ 32 * n * (2 : ℝ) ^ ((1 / 2 ^ 23 : ℝ) * (n : ℝ)) := by
-          have : (0 : ℝ) ≤ (2 : ℝ) ^ ((1 / 2 ^ 23 : ℝ) * (n : ℝ)) := by positivity
+    calc ((n / 1000 + b + Nat.log2 n + 5 : ℕ) : ℝ) ≤ 2 * n * ((2 ^ (n / 2 ^ 28) : ℕ) : ℝ) := h1'
+      _ ≤ 2 * n * (2 : ℝ) ^ ((1 / 2 ^ 28 : ℝ) * (n : ℝ)) := by gcongr
+      _ ≤ 32 * n * (2 : ℝ) ^ ((1 / 2 ^ 28 : ℝ) * (n : ℝ)) := by
+          have : (0 : ℝ) ≤ (2 : ℝ) ^ ((1 / 2 ^ 28 : ℝ) * (n : ℝ)) := by positivity
           have : (0 : ℝ) ≤ n := Nat.cast_nonneg n; nlinarith
   · intro u j hj
     set C : ℕ := (n * r3Nv n + 1) * 2 ^ b
@@ -320,11 +320,11 @@ theorem r3_low_total : ∀ᶠ n : ℕ in atTop,
       rwa [show -((n : ℝ) / 32) = -(1 / 32 * (n : ℝ)) by ring] at this ⊢
     simpa using h.trans (h2a.trans h2b)
   have sHs : Small (fun n => ((30 * n ^ 2 + 1 : ℕ) : ℝ) * U_hs n) :=
-    small_exp 31 2 (c := 1 / 100000000) (by norm_num) (by
+    small_exp 31 2 (c := 5 / 1000000000) (by norm_num) (by
       filter_upwards [eventually_ge_atTop 1] with n hn
       have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
       have hle : ((30 * n ^ 2 + 1 : ℕ) : ℝ) ≤ 31 * (n : ℝ) ^ 2 := by push_cast; nlinarith
-      unfold U_hs; rw [show -(1 / 100000000 * (n : ℝ)) = -(1 / 100000000 : ℝ) * (n : ℝ) by ring]
+      unfold U_hs; rw [show -(5 / 1000000000 * (n : ℝ)) = -(5 / 1000000000 : ℝ) * (n : ℝ) by ring]
       exact mul_le_mul_of_nonneg_right hle (by positivity))
   have sChk : Small (fun n => ((n * r3Nv n + 1 : ℕ) : ℝ) * (U_hs n + UES_R3 n)) := by
     refine (sHs.add small_UES_R3).mono ?_
@@ -749,7 +749,7 @@ theorem r3_hsEnv_ev :
       hDCls_le := by omega
       hRPh_le := by omega }
 
-/-! ## 6. Asymptotic Time Rate Calculus for `964719 / 2000000` (`= 0.48236`) -/
+/-! ## 6. Asymptotic Time Rate Calculus for `9647019 / 20000000` (`= 0.48235095`) -/
 
 def r3TmE (f : ℕ → ℝ) (a : ℝ) : Prop := ∀ ε > 0, ∀ᶠ n : ℕ in atTop, f n ≤ (2 : ℝ) ^ ((a + ε) * n)
 def r3TmN (f : ℕ → ℕ) (a : ℝ) : Prop := r3TmE (fun n => (f n : ℝ)) a
@@ -863,68 +863,68 @@ theorem r3TmN_two_pow_lin (x : ℕ → ℕ) (K A B C : ℕ) (hK : 0 < K)
     _ ≤ (2 : ℝ) ^ (((A : ℝ) / K + ε / 2) * n) * (2 : ℝ) ^ (ε / 2 * n) := by gcongr
     _ = (2 : ℝ) ^ (((A : ℝ) / K + ε) * n) := by rw [← Real.rpow_add (by norm_num)]; ring_nf
 
-/-- Target rate ceiling for `LM08-R4A`: `4823594 / 10000000 < 964719 / 2000000 = 0.48236`. -/
-noncomputable def r3AC : ℝ := 4823594 / 10000000
+/-- Target rate ceiling for `LM08-R5`: `48235094 / 100000000 < 9647019 / 20000000 = 0.48235095`. -/
+noncomputable def r3AC : ℝ := 48235094 / 100000000
 
-theorem r3AC_lt : r3AC < 964719 / 2000000 := by unfold r3AC; norm_num
+theorem r3AC_lt : r3AC < 9647019 / 20000000 := by unfold r3AC; norm_num
 
-theorem r3_bigO_of {T : ℕ → ℕ} {a : ℝ} (hT : r3TmN T a) (ha : a < 964719 / 2000000) :
-    BigOSpeedrun.SubsetSum.BigO T ((964719 : Rat) / 2000000) := by
-  have hε : 0 < (964719 : ℝ) / 2000000 - a := by linarith
+theorem r3_bigO_of {T : ℕ → ℕ} {a : ℝ} (hT : r3TmN T a) (ha : a < 9647019 / 20000000) :
+    BigOSpeedrun.SubsetSum.BigO T ((9647019 : Rat) / 20000000) := by
+  have hε : 0 < (9647019 : ℝ) / 20000000 - a := by linarith
   obtain ⟨N, hN⟩ := eventually_atTop.mp (hT _ hε)
-  refine ⟨1 + ∑ i ∈ Finset.range N, T i ^ 2000000, fun n _ => ?_⟩
-  have hnum : ((964719 : ℚ) / 2000000).num.toNat = 964719 := by norm_num
-  have hden : ((964719 : ℚ) / 2000000).den = 2000000 := by norm_num
+  refine ⟨1 + ∑ i ∈ Finset.range N, T i ^ 20000000, fun n _ => ?_⟩
+  have hnum : ((9647019 : ℚ) / 20000000).num.toNat = 9647019 := by norm_num
+  have hden : ((9647019 : ℚ) / 20000000).den = 20000000 := by norm_num
   rw [hnum, hden]
   by_cases hn : n < N
-  · have h1 : T n ^ 2000000 ≤ ∑ i ∈ Finset.range N, T i ^ 2000000 :=
-      Finset.single_le_sum (f := fun i => T i ^ 2000000) (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hn)
-    have h2 : 1 ≤ 2 ^ (964719 * n) := Nat.one_le_two_pow
-    calc T n ^ 2000000 ≤ (1 + ∑ i ∈ Finset.range N, T i ^ 2000000) * 1 := by omega
+  · have h1 : T n ^ 20000000 ≤ ∑ i ∈ Finset.range N, T i ^ 20000000 :=
+      Finset.single_le_sum (f := fun i => T i ^ 20000000) (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hn)
+    have h2 : 1 ≤ 2 ^ (9647019 * n) := Nat.one_le_two_pow
+    calc T n ^ 20000000 ≤ (1 + ∑ i ∈ Finset.range N, T i ^ 20000000) * 1 := by omega
       _ ≤ _ := Nat.mul_le_mul_left _ h2
   · have h := hN n (by omega)
-    rw [show a + ((964719 : ℝ) / 2000000 - a) = 964719 / 2000000 by ring] at h
-    have hpow : (T n : ℝ) ^ 2000000 ≤ ((2 : ℝ) ^ ((964719 : ℝ) / 2000000 * n)) ^ 2000000 := pow_le_pow_left₀ (by positivity) h 2000000
+    rw [show a + ((9647019 : ℝ) / 20000000 - a) = 9647019 / 20000000 by ring] at h
+    have hpow : (T n : ℝ) ^ 20000000 ≤ ((2 : ℝ) ^ ((9647019 : ℝ) / 20000000 * n)) ^ 20000000 := pow_le_pow_left₀ (by positivity) h 20000000
     rw [← Real.rpow_natCast ((2 : ℝ) ^ _), ← Real.rpow_mul (by norm_num)] at hpow
-    have e : (964719 : ℝ) / 2000000 * n * (2000000 : ℕ) = ((964719 * n : ℕ) : ℝ) := by push_cast; ring
+    have e : (9647019 : ℝ) / 20000000 * n * (20000000 : ℕ) = ((9647019 * n : ℕ) : ℝ) := by push_cast; ring
     rw [e, Real.rpow_natCast] at hpow
-    have : T n ^ 2000000 ≤ 2 ^ (964719 * n) := by exact_mod_cast hpow
-    calc T n ^ 2000000 ≤ 1 * 2 ^ (964719 * n) := by omega
+    have : T n ^ 20000000 ≤ 2 ^ (9647019 * n) := by exact_mod_cast hpow
+    calc T n ^ 20000000 ≤ 1 * 2 ^ (9647019 * n) := by omega
       _ ≤ _ := Nat.mul_le_mul_right _ (by omega)
 
-/-! ## 7. Rate Bounds for All `LM08-R4A` Subroutines (`≤ r3AC < 964719 / 2000000`) -/
+/-! ## 7. Rate Bounds for All `LM08-R5` Subroutines (`≤ r3AC < 9647019 / 20000000`) -/
 
 theorem r3TmN_capR3 : r3TmN capR3 r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => 4823592 * n / 10000000 + 1) 10000000 4823592 0 10000000 (by norm_num) (fun n => by omega))
+    (r3TmN_two_pow_lin (fun n => 48235092 * n / 100000000 + 1) 100000000 48235092 0 100000000 (by norm_num) (fun n => by omega))
 
 theorem r3TmN_R0 : r3TmN r3R0 r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => (r3L0 n + r3k0 n) / 2 + 1) 200000000 52323328 100000000 800000000 (by norm_num)
+    (r3TmN_two_pow_lin (fun n => (r3L0 n + r3k0 n) / 2 + 1) 2000000000 523223091 1000000000 8000000000 (by norm_num)
       (fun n => by unfold r3L0 Liu5.L0R3 r3k0 k0R3; omega))
 
 theorem r3TmN_Rm : r3TmN r3Rm r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => (LmR3 n + kmR3 n) / 2 + 1) 20000000 4823594 10000000 80000000 (by norm_num)
+    (r3TmN_two_pow_lin (fun n => (LmR3 n + kmR3 n) / 2 + 1) 200000000 48235094 100000000 800000000 (by norm_num)
       (fun n => by unfold LmR3 kmR3; omega))
 
 theorem r3TmN_2m : r3TmN (fun n => 2 ^ mBlock cfgR3 n) r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => mBlock cfgR3 n) 100000 32907 0 0 (by norm_num)
-      (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega))
+    (r3TmN_two_pow_lin (fun n => mBlock cfgR3 n) 3 1 0 0 (by norm_num)
+      (fun n => by unfold mBlock cfgR3; dsimp only; omega))
 
 theorem r3TmN_WBase : r3TmN WBase r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => 4823592 * n / 10000000) 10000000 4823592 0 0 (by norm_num) (fun n => by omega))
+    (r3TmN_two_pow_lin (fun n => 48235092 * n / 100000000) 100000000 48235092 0 0 (by norm_num) (fun n => by omega))
 
 theorem r3TmN_LmKm : r3TmN (fun n => 2 ^ (LmR3 n + kmR3 n)) r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin (fun n => LmR3 n + kmR3 n) 10000000 4823594 10000000 40000000 (by norm_num)
+    (r3TmN_two_pow_lin (fun n => LmR3 n + kmR3 n) 100000000 48235094 100000000 400000000 (by norm_num)
       (fun n => by unfold LmR3 kmR3; omega))
 
 theorem r3TmN_fftN : r3TmN (fun n => 2 ^ fftExpR3 n) r3AC :=
   r3TmN_le (by unfold r3AC; norm_num)
-    (r3TmN_two_pow_lin fftExpR3 10000000 4823594 10000000 60000000 (by norm_num)
+    (r3TmN_two_pow_lin fftExpR3 100000000 48235094 100000000 600000000 (by norm_num)
       (fun n => by unfold fftExpR3 LmR3 kmR3; omega))
 
 theorem r3TmN_skTot : r3TmN hsSkTotVal r3AC := by
@@ -1057,18 +1057,21 @@ theorem r3TmN_mitmCost : r3TmN l5MitmCost r3AC := by
   have hAC0 : (0 : ℝ) ≤ r3AC := by unfold r3AC; norm_num
   have hId := r3TmN_id
   have hm : r3TmN (fun n => mBlock cfgR3 n) 0 :=
-    r3TmN_mono (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega) hId
+    r3TmN_mono (fun n => by unfold mBlock cfgR3; dsimp only; omega) hId
   have hm1 : r3TmN (fun n => mBlock cfgR3 n + 1) 0 := r3TmN_add_le 0 hm (r3TmN_c 1) le_rfl le_rfl
   have hk2 : r3TmN (fun n => (n - 2 * mBlock cfgR3 n) / 2 + 2) 0 :=
     r3TmN_mono (fun n => by omega : ∀ n, (n - 2 * mBlock cfgR3 n) / 2 + 2 ≤ n + 2)
       (r3TmN_add_le 0 hId (r3TmN_c 2) le_rfl le_rfl)
   have hk2_1 : r3TmN (fun n => (n - 2 * mBlock cfgR3 n) / 2 + 2 + 1) 0 := r3TmN_add_le 0 hk2 (r3TmN_c 1) le_rfl le_rfl
-  have h2k2 : r3TmN (fun n => 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2)) (17122 / 100000) :=
-    r3TmN_two_pow_lin (fun n => (n - 2 * mBlock cfgR3 n) / 2 + 2) 100000 17122 0 400000 (by norm_num)
-      (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
-  have hCapM : r3TmN l5CapMitm (31107 / 100000) :=
-    r3TmN_two_pow_lin (fun n => mBlock cfgR3 n - 18 * n / 1000) 100000 31107 0 100000 (by norm_num)
-      (fun n => by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+  have h2k2 : r3TmN (fun n => 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2)) (1 / 6) := by
+    have h := r3TmN_two_pow_lin (fun n => (n - 2 * mBlock cfgR3 n) / 2 + 2) 6 1 0 18 (by norm_num)
+      (fun n => by unfold mBlock cfgR3; dsimp only; omega)
+    simpa [show ((1 : ℕ) : ℝ) / (6 : ℕ) = 1 / 6 by norm_num] using h
+  have hCapM : r3TmN l5CapMitm (1 / 3 - 18 / 1000) := by
+    have h := r3TmN_two_pow_lin (fun n => mBlock cfgR3 n - 18 * n / 1000) 3000 946 0 3000 (by norm_num)
+      (fun n => by unfold mBlock cfgR3; dsimp only; omega)
+    rw [show (1 / 3 - 18 / 1000 : ℝ) = ((946 : ℕ) : ℝ) / (3000 : ℕ) by norm_num]
+    exact h
   have hM : r3TmN (fun n => l5CapMitm n * 2 ^ ((n - 2 * mBlock cfgR3 n) / 2 + 2)) r3AC :=
     r3TmN_mul_le r3AC hCapM h2k2 (by unfold r3AC; norm_num)
   have hChk : r3TmN l5MitmChkCost r3AC := by

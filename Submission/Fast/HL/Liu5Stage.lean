@@ -10,7 +10,7 @@ into the complete carry-free Word-RAM Liu §5 stage command `l5StageC`:
 2. `l5EvalR3_spec`: proves `L5EvalSpec` (unconditional soundness into `aliasClasses` + uncapped
    completeness whenever `l5TotalCost ≤ cap`) for `Liu5/StageErr.l5Stage_err_R3`.
 3. `l5StageC`: loops over layers `k = 0..m`, checks active condition `NM ≤ (m + 1) * C(m, k)`,
-   computes regime-adaptive layer parameters (`l5LayerParamsC`, reading runtime `l5RhoN, l5B0N`),
+   computes zero-regime `dp`-balanced asymmetric layer parameters (`l5LayerParamsC`, `e₁ = 0`),
    runs `R_k` trials (`l5TrialC`),
    each drawing `(M₁, a₀, s₀)` via `l5DrawC`, then (if `0 < l5DrOK` and `l5Tot ≤ l5Cap`) running
    `l5SplitMC`, Left `l5SideC`, Right `l5SideC`, and `l5JoinC` with online global cap `l5Cap`.
@@ -167,7 +167,8 @@ theorem l5ScheduleR3_eq_flatMap (n NM : ℕ) :
   intro m
   unfold l5ScheduleR3 l5ActiveLayersR3
   rw [filter_flatMap_eq_ite]
-  congr 1; funext k; simp only [decide_eq_true_eq]; rfl
+  have hm_eq : mBlockR4 n = m := by unfold m mBlock mBlockR4 cfgR3; dsimp only; simp
+  rw [hm_eq]; congr 1; funext k; simp only [decide_eq_true_eq]
 
 theorem splitCoords_props {m : ℕ} {S : Finset ℕ} (hS : S ⊆ range m) :
     let mask := ∑ x ∈ S, 2 ^ x
@@ -268,23 +269,23 @@ def l5EvalWordsR3 (cfg : Liu5Cfg) (n m blkM W Tgt P cap : ℕ) (c : ℕ → ℕ)
   ds.foldl (l5TrialStep cfg n m blkM W Tgt P cap c LA LB) ([], 0)
 
 /-- Predicate asserting `ds` obeys the structural invariants of `l5ScheduleR3` + `l5DrawTrial`. -/
-def l5DsValid (rc : RegCert) (n P : ℕ) (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) : Prop :=
+def l5DsValid (n P : ℕ) (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) : Prop :=
   let m := mBlock cfgR3 n
-  ∀ p ∈ ds, activeLayerReg rc n p.1 ∧
+  ∀ p ∈ ds, activeLayerR5 n p.1 ∧
     ∀ S a0 s0, p.2 = some (S, a0, s0) →
-      S ⊆ range m ∧ S.card = m1Layer (cfgOfReg rc) m p.1 ∧ a0 < P - 1 ∧ s0 < P
+      S ⊆ range m ∧ S.card = m1Layer cfgR3 m p.1 ∧ a0 < P - 1 ∧ s0 < P
 
 /-- Master evaluator plugged into `Liu5/StageErr.l5Stage_err_R3`:
 agrees with `l5EvalWordsR3` on every valid drawn sequence `ds` (probability 1 under `l5StageProg`),
 and defaults cleanly on zero-probability malformed inputs so `L5EvalSpec` holds universally. -/
-noncomputable def l5EvalR3 (rc : RegCert) (n blkM W Tgt P cap : ℕ) [NeZero P] (c : ℕ → ℕ) (LA LB : List ℕ)
+noncomputable def l5EvalR3 (n blkM W Tgt P cap : ℕ) [NeZero P] (c : ℕ → ℕ) (LA LB : List ℕ)
     (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) : Finset (AliasCl n) :=
-  let cfg := cfgOfReg rc
+  let cfg := cfgR3
   let m := mBlock cfgR3 n
   let w : Fin n → ℤ := fun i => (c i.val : ℤ)
   let bp := bpOf n m w
-  letI := Classical.propDecidable (l5DsValid rc n P ds)
-  if l5DsValid rc n P ds then
+  letI := Classical.propDecidable (l5DsValid n P ds)
+  if l5DsValid n P ds then
     (l5EvalWordsR3 cfg n m blkM W Tgt P cap c LA LB ds).1.toFinset.image (decodeClWord n m blkM LA LB)
   else
     ds.foldl (fun acc p => match p.2 with
@@ -426,7 +427,7 @@ private theorem l5TrialStep_join_aux (cfg : Liu5Cfg) {n m blkM k W Tgt P cap a0 
     obtain ⟨cw, hcw, hdec⟩ := hCompJ cl hcl
     exact ⟨cw, by rw [show st'.1 = fnd0 ++ (chunksJ.map Prod.fst).flatten from congrArg Prod.fst hResJ]; exact List.mem_append_right _ hcw, hdec⟩
 
-private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
+private theorem l5TrialStep_props
     {n W Tgt P cap : ℕ} [NeZero P]
     (hn : 100000 ≤ n) (hP : 2 ^ Liu5.L0R3 n ≤ P)
     (c : ℕ → ℕ) (LA LB : List ℕ)
@@ -437,10 +438,10 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
     (hLB_mem : ∀ x : ℕ, x ∈ LB ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).B)
     {st : List ℕ × ℕ} {p : ℕ × Option (Finset ℕ × ℕ × ℕ)}
     (hst_t : st.2 ≤ cap + 1) (hst_ft : st.1.length ≤ st.2) (hst_fc : st.1.length ≤ cap)
-    (hact : activeLayerReg rc n p.1)
+    (hact : activeLayerR5 n p.1)
     (hpv : ∀ S a0 s0, p.2 = some (S, a0, s0) →
-      S ⊆ range (mBlock cfgR3 n) ∧ S.card = m1Layer (cfgOfReg rc) (mBlock cfgR3 n) p.1 ∧ a0 < P - 1 ∧ s0 < P) :
-    let cfg := cfgOfReg rc
+      S ⊆ range (mBlock cfgR3 n) ∧ S.card = m1Layer cfgR3 (mBlock cfgR3 n) p.1 ∧ a0 < P - 1 ∧ s0 < P) :
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let w : Fin n → ℤ := fun i => (c i.val : ℤ)
     let bp := bpOf n m w
@@ -455,7 +456,7 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
         ∀ cl ∈ l5TrialFound cfg w P (Tgt : ℤ) bp m p.1 (shiftSub n m blkM S) ((a0 + 1 : ℕ) : ZMod P) (s0 : ZMod P),
           ∃ cw ∈ st'.1, decodeClWord n m blkM LA LB cw = cl) := by
   intro cfg m w bp blkM st'
-  have hm_eq : m = 32907 * n / 100000 := rfl
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 w
   have hblk_lt : blkM < 3 := by unfold blkM bpMIdx; dsimp only; split_ifs <;> omega
@@ -466,7 +467,8 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
     exact ⟨hst_t, hst_ft, hst_fc, le_rfl, fun _ h => h, fun _ h => Or.inl h,
       fun _ => ⟨trivial, fun _ _ _ h => by simp at h⟩⟩
   · obtain ⟨hSsub, hScard, ha0_lt, hs0_lt⟩ := hpv S a0 s0 hp2
-    have hKbd := activeLayerReg_K_bounds rc hrc n p.1 hn hact
+    have hKbd := activeLayerR5_K_bounds n p.1 hn hact
+    rw [show mBlockR4 n = m by rw [hm_eq]; rfl] at hKbd
     have hLP : intervalLen P (l5LayerK cfg m p.1) ≤ P :=
       (intervalLen_bounds hKbd.1 (hKbd.2.1.trans hP)).2.1
     have hLA_eq : ∀ u : ℤ, u ∈ sumSet w bp.A ↔ ∃ v ∈ LA, (v : ℤ) = u := by
@@ -490,11 +492,7 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
       intro i hi ⟨hlo, _⟩
       have hiE : i ∈ bp.E := by rw [bpOf_E_eq]; simp only [blockE, mem_filter, mem_univ, true_and]; omega
       exact disjoint_left.mp bp.disj_BE hi hiE
-    have he1_le : e1Layer cfg n m p.1 ≤ n - 3 * m := by
-      unfold e1Layer; dsimp only; split_ifs
-      · exact Nat.zero_le _
-      · exact le_trans (Nat.sub_le _ _) (Nat.div_le_self _ _)
-      · exact Nat.min_le_left _ _
+    have he1_le : e1Layer cfg n m p.1 ≤ n - 3 * m := by unfold e1Layer; exact Nat.zero_le _
     have hRawA := l5_rawLe_of_disj (heN := by omega) hSumW hDisjA hLA_mem
     have hRawB := l5_rawLe_of_disj (heN := by omega) hSumW hDisjB hLB_mem
     set mask := ∑ x ∈ S, 2 ^ x
@@ -660,7 +658,7 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
           exact hCompJ cl hcl
 
 /-- `l5EvalR3` satisfies `L5EvalSpec` unconditionally for `Liu5/StageErr.l5Stage_err_R3`. -/
-theorem l5EvalR3_spec (rc : RegCert) (hrc : checkRegCert rc = true)
+theorem l5EvalR3_spec
     {n W Tgt P cap : ℕ} [NeZero P]
     (hn : 100000 ≤ n) (hP : 2 ^ Liu5.L0R3 n ≤ P)
     (c : ℕ → ℕ) (LA LB : List ℕ)
@@ -669,17 +667,17 @@ theorem l5EvalR3_spec (rc : RegCert) (hrc : checkRegCert rc = true)
     (hLA_le : LA.length ≤ 2 ^ mBlock cfgR3 n) (hLB_le : LB.length ≤ 2 ^ mBlock cfgR3 n)
     (hLA_mem : ∀ x : ℕ, x ∈ LA ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).A)
     (hLB_mem : ∀ x : ℕ, x ∈ LB ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).B) :
-    let cfg := cfgOfReg rc
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let w : Fin n → ℤ := fun i => (c i.val : ℤ)
     let bp := bpOf n m w
     let blkM := bpMIdx n m w
-    L5EvalSpec cfg w P (Tgt : ℤ) bp m blkM cap (l5EvalR3 rc n blkM W Tgt P cap c LA LB) := by
+    L5EvalSpec cfg w P (Tgt : ℤ) bp m blkM cap (l5EvalR3 n blkM W Tgt P cap c LA LB) := by
   intro cfg m w bp blkM
-  have hm_eq : m = 32907 * n / 100000 := rfl
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
   have hm3 : 3 * m ≤ n := by omega
   have hfold_valid : ∀ (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) (st0 : List ℕ × ℕ),
-      l5DsValid rc n P ds →
+      l5DsValid n P ds →
       st0.2 ≤ cap + 1 → st0.1.length ≤ st0.2 → st0.1.length ≤ cap →
       (∀ cw ∈ st0.1, ClWordValid n m LA LB cw ∧ decodeClWord n m blkM LA LB cw ∈ aliasClasses w P (Tgt : ℤ) bp) →
       let st' := ds.foldl (l5TrialStep cfg n m blkM W Tgt P cap c LA LB) st0
@@ -700,9 +698,9 @@ theorem l5EvalR3_spec (rc : RegCert) (hrc : checkRegCert rc = true)
     | cons p rest ih =>
       intro st0 hval ht hft hfc hgood
       have hpv := hval p List.mem_cons_self
-      have hrv : l5DsValid rc n P rest := fun q hq => hval q (List.mem_cons_of_mem _ hq)
+      have hrv : l5DsValid n P rest := fun q hq => hval q (List.mem_cons_of_mem _ hq)
       obtain ⟨ht1, hft1, hfc1, _, hsub1, hgood1, hcomp1⟩ :=
-        l5TrialStep_props rc hrc hn hP c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+        l5TrialStep_props hn hP c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
           ht hft hfc hpv.1 hpv.2
       have hgood1' : ∀ cw ∈ (l5TrialStep cfg n m blkM W Tgt P cap c LA LB st0 p).1,
           ClWordValid n m LA LB cw ∧ decodeClWord n m blkM LA LB cw ∈ aliasClasses w P (Tgt : ℤ) bp := by
@@ -852,39 +850,46 @@ private theorem l5_seqL_valid_aux {w : ℕ} {P m Ka : ℕ} {act : ℕ → Prop} 
     · exact ih _ (fun j hj => hall j (List.mem_cons_of_mem _ hj)) p hmem
 
 /-- Every sequence drawn from `seqL (l5ScheduleR3 n NM) (l5DrawTrial ...)` is automatically `l5DsValid`. -/
-theorem runP_seqL_l5ScheduleR3_valid (rc : RegCert) {w n P NM Ka : ℕ} (_hP : 2 ≤ P)
-    (hNM : regThresh n rc.dHiNum < NM)
+theorem runP_seqL_l5ScheduleR3_valid {w n P NM Ka : ℕ} (_hP : 2 ≤ P)
+    (hNM : 2 ^ (mBlock cfgR3 n - 18 * n / 1000) < NM)
     (ρw : ℕ → BitVec w) (pos : ℕ) :
-    l5DsValid rc n P (runP (seqL (l5ScheduleR3 n NM) fun k =>
-      l5DrawTrial P (mBlock cfgR3 n) (m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k) Ka) ρw pos).1 :=
-  l5_seqL_valid_aux (m := mBlock cfgR3 n) (act := activeLayerReg rc n)
-    (fm := m1Layer (cfgOfReg rc) (mBlock cfgR3 n)) ρw (l5ScheduleR3 n NM) pos fun k hk => by
+    l5DsValid n P (runP (seqL (l5ScheduleR3 n NM) fun k =>
+      l5DrawTrial P (mBlock cfgR3 n) (m1Layer cfgR3 (mBlock cfgR3 n) k) Ka) ρw pos).1 :=
+  l5_seqL_valid_aux (m := mBlock cfgR3 n) (act := activeLayerR5 n)
+    (fm := m1Layer cfgR3 (mBlock cfgR3 n)) ρw (l5ScheduleR3 n NM) pos fun k hk => by
     simp only [l5ScheduleR3, l5ActiveLayersR3, List.mem_flatMap, List.mem_filter, List.mem_range,
       decide_eq_true_eq, List.mem_replicate] at hk
     obtain ⟨k', ⟨hk'lt, hk'NM⟩, _, rfl⟩ := hk
-    exact ⟨Nat.lt_succ_iff.mp hk'lt, (lt_of_lt_of_le hNM hk'NM).le⟩
+    have hm_eq : mBlockR4 n = mBlock cfgR3 n := by unfold mBlockR4 mBlock cfgR3; dsimp only; simp
+    exact ⟨Nat.lt_succ_iff.mp hk'lt, by
+      show 2 ^ (mBlockR4 n - 18 * n / 1000) ≤ (mBlockR4 n + 1) * (mBlockR4 n).choose k
+      rw [hm_eq] at hk'NM ⊢
+      exact (lt_of_lt_of_le hNM hk'NM).le⟩
 
 /-! ## 4. Word-RAM Stage Commands (`l5LayerParamsC`, `l5TrialBodyC`, `l5TrialC`, `l5LayerC`, `l5StageC`) -/
 
-/-- Compute per-layer regime-adaptive parameters (`l5m1, l5m2, l5j1, l5j2, l5e1, l5e2, l5LayK, l5Len, l5Rk`)
-for active layer `l5K` using runtime regime registers `l5RhoN` and `l5B0N`. -/
+/-- Compute zero-regime `dp`-balanced asymmetric per-layer parameters
+(`l5m1, l5m2, l5j1, l5j2, l5e1 := 0, l5e2 := f, l5LayK, l5Len, l5Rk`) for active layer `l5K`. -/
 def l5LayerParamsC : Cm :=
-  .seq (.asg l5T4 (.bin .sub (.k 1000000) (.r l5RhoN)))
-  (.seq (.asg l5T5 (.bin .sub (.k 1000000) (.bin .mul (.k 2) (.r l5RhoN))))
-  (.seq (.asg l5T0 (.bin .sub (.bin .mul (.r l5T4) (.r l5m)) (.bin .mul (.k 1000000) (.r l5K))))
-  (.seq (.asg l5m1 (.bin .div (.bin .add (.bin .mul (.k 2) (.r l5T0)) (.r l5T5)) (.bin .mul (.k 2) (.r l5T5))))
-  (.seq (.asg l5m2 (.bin .sub (.r l5m) (.r l5m1)))
-  (.seq (.asg l5j1 (.bin .div (.bin .mul (.bin .add (.r l5m1) (.k 1)) (.r l5RhoN)) (.k 1000000)))
-  (.seq (.asg l5j2 (.bin .sub (.bin .add (.r l5j1) (.r l5m2)) (.r l5K)))
-  (.seq (.asg l5T0 (.bin .mul (.k 2) (.r l5m1)))
-  (.seq (.asg l5T1 (.bin .div (.r l5f) (.k 2)))
+  .seq (.asg l5T0 (.bin .mul (.k 2) (.r l5K)))
   (.seq (.ite (.r l5T0) (.r l5m)
-          (.seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5m) (.r l5T0))) (.k 2000000)))
-          (.seq (.asg l5T3 (.bin .add (.r l5T1) (.r l5T2)))
-                (.ite (.r l5T3) (.r l5f) (.asg l5e1 (.r l5T3)) (.asg l5e1 (.r l5f)))))
-          (.seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5T0) (.r l5m))) (.k 2000000)))
-                (.ite (.r l5T2) (.r l5T1) (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (.asg l5e1 (.k 0)))))
-  (.seq (.asg l5e2 (.bin .sub (.r l5f) (.r l5e1)))
+          (.asg l5T1 (.bin .sub (.r l5m) (.r l5T0)))
+          (.asg l5T1 (.bin .sub (.r l5T0) (.r l5m))))
+  (.seq (.asg l5T2 (.bin .add (.bin .div (.bin .mul (.k 1672194) (.r l5m)) (.k 100000000))
+                               (.bin .div (.bin .mul (.r l5T1) (.r l5T1)) (.r l5m))))
+  (.seq (.asg l5T3 (.bin .div (.bin .mul (.k 3961) (.r l5T1)) (.k 20000)))
+  (.seq (.asg l5T4 (.bin .div (.bin .add (.r l5T2) (.r l5T3)) (.k 2)))
+  (.seq (.asg l5T5 (.bin .div (.bin .sub (.r l5T2) (.r l5T3)) (.k 2)))
+  (.seq (.ite (.r l5T0) (.r l5m)
+          (.seq (.asg l5j1 (.r l5T4))
+          (.seq (.asg l5j2 (.r l5T5))
+                (.asg l5m1 (.bin .sub (.bin .add (.bin .sub (.r l5m) (.r l5K)) (.r l5T4)) (.r l5T5)))))
+          (.seq (.asg l5j1 (.r l5T5))
+          (.seq (.asg l5j2 (.r l5T4))
+                (.asg l5m1 (.bin .sub (.bin .sub (.r l5m) (.r l5K)) (.bin .sub (.r l5T4) (.r l5T5)))))))
+  (.seq (.asg l5m2 (.bin .sub (.r l5m) (.r l5m1)))
+  (.seq (.asg l5e1 (.k 0))
+  (.seq (.asg l5e2 (.r l5f))
   (.seq (.asg l5T0 (.bin .add (.r l5m) (.k 1)))
   (.seq (.asg l5T1 (.ld aL5Bin (.bin .add (.bin .mul (.r l5m1) (.r l5T0)) (.r l5j1))))
   (.seq (.asg l5T2 (.ld aL5Bin (.bin .add (.bin .mul (.r l5m2) (.r l5T0)) (.r l5j2))))
@@ -892,7 +897,7 @@ def l5LayerParamsC : Cm :=
   (.seq (.asg l5Len (.bin .div (.bin .sub (.bin .add (.r l5P) (.r l5LayK)) (.k 1)) (.r l5LayK)))
   (.seq (.asg l5T3 (.ld aL5Bin (.bin .add (.bin .mul (.r l5m) (.r l5T0)) (.r l5K))))
   (.seq (.asg l5T4 (.bin .add (.r l5N) (.k 1)))
-        (.asg l5Rk (.bin .div (.bin .sub (.bin .add (.bin .mul (.bin .mul (.bin .mul (.k 64) (.r l5T4)) (.r l5T4)) (.r l5T3)) (.r l5NM)) (.k 1)) (.r l5NM))))))))))))))))))))
+        (.asg l5Rk (.bin .div (.bin .sub (.bin .add (.bin .mul (.bin .mul (.bin .mul (.k 64) (.r l5T4)) (.r l5T4)) (.r l5T3)) (.r l5NM)) (.k 1)) (.r l5NM)))))))))))))))))))
 
 /-- Trial setup: compute `l5A, l5S, l5Ssh` and split `l5M1` into `aL5M1 / aL5M2`. -/
 def l5TrialSetupC : Cm :=
@@ -975,12 +980,15 @@ private theorem cc_le_two_mul : ∀ k v, v < 2 ^ k → cc v ≤ 2 * k + 1
     rw [cc]; split_ifs <;> omega
 
 private theorem cc_consts_le :
-    cc 1 ≤ 3 ∧ cc 2 ≤ 5 ∧ cc 64 ≤ 15 ∧ cc 1000000 ≤ 41 ∧ cc 2000000 ≤ 43 :=
+    cc 1 ≤ 3 ∧ cc 2 ≤ 5 ∧ cc 64 ≤ 15 ∧ cc 3961 ≤ 25 ∧ cc 20000 ≤ 31 ∧
+    cc 1672194 ≤ 43 ∧ cc 100000000 ≤ 55 :=
   ⟨(cc_le_two_mul 1 1 (by norm_num)).trans (by norm_num),
    (cc_le_two_mul 2 2 (by norm_num)).trans (by norm_num),
    (cc_le_two_mul 7 64 (by norm_num)).trans (by norm_num),
-   (cc_le_two_mul 20 1000000 (by norm_num)).trans (by norm_num),
-   (cc_le_two_mul 21 2000000 (by norm_num)).trans (by norm_num)⟩
+   (cc_le_two_mul 12 3961 (by norm_num)).trans (by norm_num),
+   (cc_le_two_mul 15 20000 (by norm_num)).trans (by norm_num),
+   (cc_le_two_mul 21 1672194 (by norm_num)).trans (by norm_num),
+   (cc_le_two_mul 27 100000000 (by norm_num)).trans (by norm_num)⟩
 
 private theorem poly5_le_two_pow_div10 (t : ℕ) (ht : 100000 ≤ t) : 100000 * (t + 1) ^ 5 ≤ 2 ^ (t / 10) := by
   have hpow : ∀ s : ℕ, 100 ≤ s → 100000 * (1000 * s + 1001) ^ 5 ≤ 2 ^ (100 * s) := by
@@ -1018,108 +1026,6 @@ private theorem quad_le_two_pow_div10 (t : ℕ) (ht : 100000 ≤ t) : 65 * (t + 
   have h3 : 65 * ((t + 1) * (t + 1)) ≤ 100000 * (t + 1) ^ 5 := Nat.mul_le_mul (by omega) h2
   rw [mul_assoc]; exact h3.trans h1
 
-private def l5LayerE1Cmd : Cm :=
-  .ite (.r l5T0) (.r l5m)
-    (.seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5m) (.r l5T0))) (.k 2000000)))
-    (.seq (.asg l5T3 (.bin .add (.r l5T1) (.r l5T2)))
-          (.ite (.r l5T3) (.r l5f) (.asg l5e1 (.r l5T3)) (.asg l5e1 (.r l5f)))))
-    (.seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5T0) (.r l5m))) (.k 2000000)))
-          (.ite (.r l5T2) (.r l5T1) (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (.asg l5e1 (.k 0))))
-
-private theorem l5LayerE1C_den (rc : RegCert) (n m m₁ f k : ℕ) (σ7 : St)
-    (hm_eq : m = 32907 * n / 100000) (hf_eq : f = n - 3 * m) (hm1_eq : m₁ = m1Layer (cfgOfReg rc) m k)
-    (hm1 : m₁ ≤ m) (hB0_le : rc.B0Num ≤ 5000000) (h2_100 : 2 ^ 100 < 2 ^ E.w) (h10M_n : 10000000 * n < 2 ^ E.w)
-    (h7_m : σ7.reg l5m = m) (h7_f : σ7.reg l5f = f) (h7_T0 : σ7.reg l5T0 = 2 * m₁)
-    (h7_T1 : σ7.reg l5T1 = f / 2) (h7_B0 : σ7.reg l5B0N = rc.B0Num) :
-    ∃ σ8 c8, den E l5LayerE1Cmd σ7 = (.ok σ8, c8) ∧ c8 ≤ 120 ∧
-      σ8.reg l5e1 = e1Layer (cfgOfReg rc) n m k ∧ (∀ y, y ≠ l5T2 → y ≠ l5T3 → y ≠ l5e1 → σ8.reg y = σ7.reg y) ∧
-      σ8.arr = σ7.arr ∧ σ8.pos = σ7.pos := by
-  have hm_le_n : m ≤ n := by clear * - hm_eq; omega
-  have hB0_mul_m : rc.B0Num * m < 2 ^ E.w := by
-    have h1 : rc.B0Num * m ≤ 5000000 * n := Nat.mul_le_mul hB0_le hm_le_n
-    clear * - h1 h10M_n; omega
-  have eT0 : ev E σ7 (.r l5T0) = 2 * m₁ := by simp [ev, h7_T0, Nat.mod_eq_of_lt (by omega : 2 * m₁ < 2 ^ E.w)]
-  have em7 : ev E σ7 (.r l5m) = m := by simp [ev, h7_m, Nat.mod_eq_of_lt (by omega : m < 2 ^ E.w)]
-  by_cases hlt : 2 * m₁ < m
-  · set sh := rc.B0Num * (m - 2 * m₁) / 2000000
-    have hB0_sub : rc.B0Num * (m - 2 * m₁) < 2 ^ E.w :=
-      lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.sub_le _ _)) hB0_mul_m
-    have hsh_lt : sh < 2 ^ E.w := lt_of_le_of_lt (Nat.div_le_self _ _) hB0_sub
-    have hsh_le : sh ≤ 5 * m := by
-      have h1 : rc.B0Num * (m - 2 * m₁) ≤ 5000000 * m := Nat.mul_le_mul hB0_le (Nat.sub_le _ _)
-      have h2 : sh ≤ 5000000 * m / 2000000 := Nat.div_le_div_right h1
-      clear * - h2; omega
-    set τa := σ7.set l5T2 sh
-    have da : den E (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5m) (.r l5T0))) (.k 2000000))) σ7 = (.ok τa, _) :=
-      al_asg rfl (by
-        simp only [ev, h7_B0, h7_m, h7_T0, Nat.mod_eq_of_lt (by omega : rc.B0Num < 2 ^ E.w),
-          Nat.mod_eq_of_lt (by omega : m < 2 ^ E.w), Nat.mod_eq_of_lt (by omega : 2 * m₁ < 2 ^ E.w),
-          Nat.mod_eq_of_lt (by omega : 2000000 < 2 ^ E.w)]
-        rw [opv_sub (by omega) (by omega), opv_mul hB0_sub, opv_div, Nat.mod_eq_of_lt hsh_lt])
-    set τb := τa.set l5T3 (f / 2 + sh)
-    have db : den E (.asg l5T3 (.bin .add (.r l5T1) (.r l5T2))) τa = (.ok τb, 4) := by
-      simpa [ecost] using al_asg (E := E) (σ := τa) (x := l5T3) (e := .bin .add (.r l5T1) (.r l5T2)) (v := f / 2 + sh) rfl (by
-        simp only [ev, τa, St.set_reg, show l5T1 ≠ l5T2 by decide, ↓reduceIte, h7_T1,
-          Nat.mod_eq_of_lt (by omega : f / 2 < 2 ^ E.w), Nat.mod_eq_of_lt hsh_lt]
-        rw [opv_add (by omega), Nat.mod_eq_of_lt (by omega)])
-    have eT3 : ev E τb (.r l5T3) = f / 2 + sh := by simp [ev, τb, Nat.mod_eq_of_lt (by omega : f / 2 + sh < 2 ^ E.w)]
-    have ef_b : ev E τb (.r l5f) = f := by simp [ev, τb, τa, h7_f, Nat.mod_eq_of_lt (by omega : f < 2 ^ E.w)]
-    have he1_val : e1Layer (cfgOfReg rc) n m k = min f (f / 2 + sh) := by
-      unfold e1Layer; rw [← hf_eq, ← hm1_eq]; dsimp only [cfgOfReg]
-      simp only [show ¬ (2 * m₁ ≥ m) by omega, ↓reduceIte]; rfl
-    by_cases hmin : f / 2 + sh < f
-    · set τc := τb.set l5e1 (f / 2 + sh)
-      have dc : den E (.asg l5e1 (.r l5T3)) τb = (.ok τc, 2) :=
-        al_asg rfl (by simp [ev, τb, Nat.mod_eq_of_lt (by omega : f / 2 + sh < 2 ^ E.w)])
-      have dbr := l5_den_ite_t (s2 := .asg l5e1 (.r l5f)) (rfl : sf E τb (.r l5T3) = true) (rfl : sf E τb (.r l5f) = true) (by rw [eT3, ef_b]; exact hmin) dc
-      have dall := l5_den_ite_t (s2 := .seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5T0) (.r l5m))) (.k 2000000))) (.ite (.r l5T2) (.r l5T1) (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (.asg l5e1 (.k 0)))) (rfl : sf E σ7 (.r l5T0) = true) (rfl : sf E σ7 (.r l5m) = true) (by rw [eT0, em7]; exact hlt) (den_seq da (den_seq db dbr))
-      refine ⟨τc, _, dall, ?_, by rw [he1_val, min_eq_right (by omega)]; simp [τc],
-        fun y h1 h2 h3 => by simp [τc, τb, τa, h1, h2, h3], rfl, rfl⟩
-      have := cc_consts_le; simp only [ecost]; omega
-    · set τc := τb.set l5e1 f
-      have dc : den E (.asg l5e1 (.r l5f)) τb = (.ok τc, 2) :=
-        al_asg rfl (by simp [ev, τb, τa, h7_f, Nat.mod_eq_of_lt (by omega : f < 2 ^ E.w)])
-      have dbr := l5_den_ite_f (s1 := .asg l5e1 (.r l5T3)) (rfl : sf E τb (.r l5T3) = true) (rfl : sf E τb (.r l5f) = true) (by rw [eT3, ef_b]; exact hmin) dc
-      have dall := l5_den_ite_t (s2 := .seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5T0) (.r l5m))) (.k 2000000))) (.ite (.r l5T2) (.r l5T1) (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (.asg l5e1 (.k 0)))) (rfl : sf E σ7 (.r l5T0) = true) (rfl : sf E σ7 (.r l5m) = true) (by rw [eT0, em7]; exact hlt) (den_seq da (den_seq db dbr))
-      refine ⟨τc, _, dall, ?_, by rw [he1_val, min_eq_left (by omega)]; simp [τc],
-        fun y h1 h2 h3 => by simp [τc, τb, τa, h1, h2, h3], rfl, rfl⟩
-      have := cc_consts_le; simp only [ecost]; omega
-  · set sh := rc.B0Num * (2 * m₁ - m) / 2000000
-    have hB0_sub : rc.B0Num * (2 * m₁ - m) < 2 ^ E.w :=
-      lt_of_le_of_lt (Nat.mul_le_mul_left _ (by omega : 2 * m₁ - m ≤ m)) hB0_mul_m
-    have hsh_lt : sh < 2 ^ E.w := lt_of_le_of_lt (Nat.div_le_self _ _) hB0_sub
-    set τa := σ7.set l5T2 sh
-    have da : den E (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5T0) (.r l5m))) (.k 2000000))) σ7 = (.ok τa, _) :=
-      al_asg rfl (by
-        simp only [ev, h7_B0, h7_m, h7_T0, Nat.mod_eq_of_lt (by omega : rc.B0Num < 2 ^ E.w),
-          Nat.mod_eq_of_lt (by omega : m < 2 ^ E.w), Nat.mod_eq_of_lt (by omega : 2 * m₁ < 2 ^ E.w),
-          Nat.mod_eq_of_lt (by omega : 2000000 < 2 ^ E.w)]
-        rw [opv_sub (by omega) (by omega), opv_mul hB0_sub, opv_div, Nat.mod_eq_of_lt hsh_lt])
-    have eT2 : ev E τa (.r l5T2) = sh := by simp [ev, τa, Nat.mod_eq_of_lt hsh_lt]
-    have eT1 : ev E τa (.r l5T1) = f / 2 := by simp [ev, τa, h7_T1, Nat.mod_eq_of_lt (by omega : f / 2 < 2 ^ E.w)]
-    have he1_val : e1Layer (cfgOfReg rc) n m k = if sh ≥ f / 2 then 0 else f / 2 - sh := by
-      unfold e1Layer; rw [← hf_eq, ← hm1_eq]; dsimp only [cfgOfReg]
-      simp only [show 2 * m₁ ≥ m by omega, ↓reduceIte]; rfl
-    by_cases hsh : sh < f / 2
-    · set τc := τa.set l5e1 (f / 2 - sh)
-      have dc : den E (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) τa = (.ok τc, 4) := by
-        simpa [ecost] using al_asg (E := E) (σ := τa) (x := l5e1) (e := .bin .sub (.r l5T1) (.r l5T2)) (v := f / 2 - sh) rfl (by
-          simp only [ev, τa, St.set_reg, show l5T1 ≠ l5T2 by decide, ↓reduceIte, h7_T1,
-            Nat.mod_eq_of_lt (by omega : f / 2 < 2 ^ E.w), Nat.mod_eq_of_lt hsh_lt]
-          rw [opv_sub (by omega) (by omega), Nat.mod_eq_of_lt (by omega)])
-      have dbr := l5_den_ite_t (s2 := .asg l5e1 (.k 0)) (rfl : sf E τa (.r l5T2) = true) (rfl : sf E τa (.r l5T1) = true) (by rw [eT2, eT1]; exact hsh) dc
-      have dall := l5_den_ite_f (s1 := .seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5m) (.r l5T0))) (.k 2000000))) (.seq (.asg l5T3 (.bin .add (.r l5T1) (.r l5T2))) (.ite (.r l5T3) (.r l5f) (.asg l5e1 (.r l5T3)) (.asg l5e1 (.r l5f))))) (rfl : sf E σ7 (.r l5T0) = true) (rfl : sf E σ7 (.r l5m) = true) (by rw [eT0, em7]; exact hlt) (den_seq da dbr)
-      refine ⟨τc, _, dall, ?_, by rw [he1_val]; simp only [show ¬ (sh ≥ f / 2) by omega, ↓reduceIte]; simp [τc],
-        fun y h1 _ h3 => by simp [τc, τa, h1, h3], rfl, rfl⟩
-      have := cc_consts_le; simp only [ecost]; omega
-    · set τc := τa.set l5e1 0
-      have dc : den E (.asg l5e1 (.k 0)) τa = (.ok τc, 2) := by simp [den, ev, sf, ecost, cc, τc]
-      have dbr := l5_den_ite_f (s1 := .asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (rfl : sf E τa (.r l5T2) = true) (rfl : sf E τa (.r l5T1) = true) (by rw [eT2, eT1]; exact hsh) dc
-      have dall := l5_den_ite_f (s1 := .seq (.asg l5T2 (.bin .div (.bin .mul (.r l5B0N) (.bin .sub (.r l5m) (.r l5T0))) (.k 2000000))) (.seq (.asg l5T3 (.bin .add (.r l5T1) (.r l5T2))) (.ite (.r l5T3) (.r l5f) (.asg l5e1 (.r l5T3)) (.asg l5e1 (.r l5f))))) (rfl : sf E σ7 (.r l5T0) = true) (rfl : sf E σ7 (.r l5m) = true) (by rw [eT0, em7]; exact hlt) (den_seq da dbr)
-      refine ⟨τc, _, dall, ?_, by rw [he1_val]; simp only [show sh ≥ f / 2 by omega, ↓reduceIte]; simp [τc],
-        fun y h1 _ h3 => by simp [τc, τa, h1, h3], rfl, rfl⟩
-      have := cc_consts_le; simp only [ecost]; omega
-
 private def l5LayerParamsBCmd : Cm :=
   .seq (.asg l5T0 (.bin .add (.r l5m) (.k 1)))
   (.seq (.asg l5T1 (.ld aL5Bin (.bin .add (.bin .mul (.r l5m1) (.r l5T0)) (.r l5j1))))
@@ -1131,7 +1037,7 @@ private def l5LayerParamsBCmd : Cm :=
         (.asg l5Rk (.bin .div (.bin .sub (.bin .add (.bin .mul (.bin .mul (.bin .mul (.k 64) (.r l5T4)) (.r l5T4)) (.r l5T3)) (.r l5NM)) (.k 1)) (.r l5NM)))))))))
 
 private theorem l5LayerParamsB_den (cfg : Liu5Cfg) (n m P NM k m₁ m₂ j₁ j₂ : ℕ) (σ9 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000)
+    (hn : 100000 ≤ n) (hm_eq : m = n / 3)
     (hkm : k ≤ m) (hm1 : m₁ ≤ m) (hm2 : m₂ ≤ m) (hj1 : j₁ ≤ m₁) (hj2 : j₂ ≤ m₂)
     (hK_eq : l5LayerK cfg m k = m₁.choose j₁ * m₂.choose j₂)
     (hK_pos : 0 < l5LayerK cfg m k) (hK_le_P : l5LayerK cfg m k ≤ P)
@@ -1308,20 +1214,18 @@ private theorem l5LayerParamsB_den (cfg : Liu5Cfg) (n m P NM k m₁ m₂ j₁ j�
     by simp [σ17, σ16, σ15, σ14, σ13, σ12, σ11, σ10], by simp [σ17, σ16, σ15, σ14, σ13, σ12, σ11, σ10]⟩
   have := cc_consts_le; simp only [ecost]; omega
 
-private theorem l5LayerParamsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
-    (n P NM k : ℕ) (σ : St)
+private theorem l5LayerParamsC_den (n P NM k : ℕ) (σ : St)
     (hn : 100000 ≤ n) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
-    (hact : activeLayerReg rc n k)
+    (hact : activeLayerR5 n k)
     (hP_lo : 2 ^ Liu5.L0R3 n ≤ P) (hPw : 2 * P < 2 ^ E.w)
     (hNM_pos : 0 < NM) (hNM_le : NM ≤ 2 ^ mBlock cfgR3 n)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hAbin : E.A * ((mBlock cfgR3 n + 1) * (mBlock cfgR3 n + 1) + 1) ≤ 2 ^ (E.w - 1))
     (rN : σ.reg l5N = n) (rm : σ.reg l5m = mBlock cfgR3 n) (rf : σ.reg l5f = n - 3 * mBlock cfgR3 n)
     (rP : σ.reg l5P = P) (rNM : σ.reg l5NM = NM) (rLayK : σ.reg l5K = k)
-    (rRho : σ.reg l5RhoN = rc.ρNum) (rB0 : σ.reg l5B0N = rc.B0Num)
     (hBin : ∀ i ≤ mBlock cfgR3 n, ∀ j ≤ mBlock cfgR3 n,
       σ.arr aL5Bin (i * (mBlock cfgR3 n + 1) + j) = i.choose j) :
-    let cfg := cfgOfReg rc
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let m₁ := m1Layer cfg m k
     let m₂ := m - m₁
@@ -1342,215 +1246,295 @@ private theorem l5LayerParamsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5m = m at rm
   change σ.reg l5f = n - 3 * m at rf
   change ∀ i ≤ m, ∀ j ≤ m, σ.arr aL5Bin (i * (m + 1) + j) = i.choose j at hBin
-  have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32907 * n / 100000 := rfl
-  have hf_eq : n - 3 * m = n - 3 * m := rfl
-  have hp := activeLayerReg_params rc hrc n k hn hact
-  change m₁ ≤ m ∧ 34 * m / 100 ≤ m₁ ∧ m₁ ≤ 66 * m / 100 ∧
-      j₁ ≤ m₁ ∧ j₁ ≤ k ∧ j₂ ≤ m₂ ∧ k = j₁ + (m₂ - j₂) ∧ _ at hp
-  obtain ⟨hm1, hm1lo, hm1hi, hj1, _, hj2, hk_rel, _⟩ := hp
-  have hdev := activeLayerReg_dev rc hrc n k hn hact
-  have hKbd := activeLayerReg_K_bounds rc hrc n k hn hact
-  have hkm : k ≤ m := hact.1
-  have hB0_le : rc.B0Num ≤ 5000000 := by
-    have hInt := hs.hInt
-    have hHlo_lt1 := hs.hHlo_lt1
-    have hρ0 : (0 : ℝ) ≤ rc.ρ := by unfold RegCert.ρ; positivity
-    have hHlo0 : (0 : ℝ) ≤ rc.Hlo := by unfold RegCert.Hlo; positivity
-    have habs : |1 - rc.Hlo - rc.ρ - rc.B0| ≤ 4 := by
-      unfold μR3 at hInt; linarith only [hInt, hHlo_lt1, hρ0]
-    have hB0R : rc.B0 ≤ 5 := by
-      have := (abs_le.mp habs).1; linarith only [this, hHlo0, hρ0]
-    unfold RegCert.B0 at hB0R
-    exact_mod_cast (show (rc.B0Num : ℝ) ≤ 5000000 by linarith only [hB0R])
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
+  have hm_ge : 33333 ≤ m := by omega
+  have hm_le_n : m ≤ n := by omega
+  have hkm : k ≤ m := by rw [hm_eq]; exact hact.1
+  have hp := activeLayerR5_params n k hn hact
+  rw [show mBlockR4 n = m by rw [hm_eq]; rfl] at hp
+  change m₁ ≤ m ∧ 30 * m / 100 ≤ m₁ ∧ m₁ ≤ 70 * m / 100 ∧
+      j₁ ≤ m₁ ∧ j₁ ≤ k ∧ j₂ ≤ m₂ ∧ k = j₁ + (m₂ - j₂) ∧
+      2 * (j₁ + j₂) ≤ sR4 m ∧ 1000 * j₁ ≤ 115 * m₁ ∧ 1000 * j₂ ≤ 115 * m₂ ∧
+      1000 * j₁ ≥ 5 * m₁ ∧ 1000 * j₂ ≥ 5 * m₂ at hp
+  obtain ⟨hm1, _, _, hj1, _, hj2, _, _, _, _, _, _⟩ := hp
+  have hdj_le_S : djLayer m k ≤ sSumLayer m k := by
+    set d : ℕ := absDiff2 m k
+    have hmR : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+    have h1 : (djLayer m k : ℝ) ≤ (3961 / 20000 : ℝ) * (d : ℝ) := by
+      unfold djLayer; have a := Nat.cast_div_le (α := ℝ) (m := 3961 * d) (n := 20000)
+      push_cast at a; linarith only [a]
+    have h2 : (1672194 / 100000000 : ℝ) * (m : ℝ) + (d : ℝ) ^ 2 / (m : ℝ) - 2 ≤ (sSumLayer m k : ℝ) := by
+      unfold sSumLayer
+      have a1 := Nat.lt_div_mul_add (a := 1672194 * m) (show 0 < 100000000 by norm_num)
+      have a2 := Nat.lt_div_mul_add (a := d * d) (show 0 < m by omega)
+      have r1 : (1672194 : ℝ) * (m : ℝ) < ((1672194 * m / 100000000 : ℕ) : ℝ) * 100000000 + 100000000 := by exact_mod_cast a1
+      have r2 : (d : ℝ) * (d : ℝ) < ((d * d / m : ℕ) : ℝ) * (m : ℝ) + (m : ℝ) := by exact_mod_cast a2
+      have b1 : (1672194 / 100000000 : ℝ) * (m : ℝ) - 1 ≤ ((1672194 * m / 100000000 : ℕ) : ℝ) := by linarith only [r1]
+      have b2 : (d : ℝ) ^ 2 / (m : ℝ) - 1 ≤ ((d * d / m : ℕ) : ℝ) := by
+        have hlt : (d : ℝ) ^ 2 / (m : ℝ) < ((d * d / m : ℕ) : ℝ) + 1 := by
+          rw [div_lt_iff₀ hmR]; nlinarith only [r2]
+        linarith only [hlt]
+      push_cast; linarith only [b1, b2]
+    have h3 : (3961 / 20000 : ℝ) * (d : ℝ) ≤ (1672194 / 100000000 : ℝ) * (m : ℝ) + (d : ℝ) ^ 2 / (m : ℝ) - 0.006 * (m : ℝ) := by
+      have hsq : (0 : ℝ) ≤ ((d : ℝ) - (3961 / 40000 : ℝ) * (m : ℝ)) ^ 2 := sq_nonneg _
+      have hmul : (3961 / 20000 : ℝ) * (d : ℝ) * (m : ℝ) ≤ ((1672194 / 100000000 - 0.006 : ℝ) * (m : ℝ) ^ 2 + (d : ℝ) ^ 2) := by
+        nlinarith only [hsq, sq_nonneg (m : ℝ)]
+      have hdiv := div_le_div_of_nonneg_right hmul hmR.le
+      field_simp [hmR.ne'] at hdiv ⊢; linarith only [hdiv]
+    have hm_geR : (33333 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm_ge
+    exact_mod_cast (show (djLayer m k : ℝ) ≤ (sSumLayer m k : ℝ) by linarith only [h1, h2, h3, hm_geR])
+  have hKbd := activeLayerR5_K_bounds n k hn hact
+  rw [show mBlockR4 n = m by unfold mBlockR4; dsimp only [m]; unfold mBlock cfgR3; dsimp only; simp] at hKbd
+  change 1 ≤ l5LayerK cfg m k ∧ l5LayerK cfg m k ≤ 2 ^ Liu5.L0R3 n ∧ _ at hKbd
   have h2_100 : 2 ^ 100 < 2 ^ E.w := lt_trans (Nat.pow_lt_pow_right (by norm_num) (by omega : 100 < n + m + 4)) h2n
-  have h2m_w : 2 ^ m < 2 ^ E.w := lt_trans (Nat.pow_lt_pow_right (by norm_num) (by omega : m < n + m + 4)) h2n
-  have h10M_n : 10000000 * n < 2 ^ E.w := by
+  have h100M_n : 100000000 * n < 2 ^ E.w := by
     have h1 := poly5_le_two_pow_div10 n hn
     have h2 : 2 ^ (n / 10) < 2 ^ E.w := lt_trans (Nat.pow_lt_pow_right (by norm_num) (by omega : n / 10 < n + m + 4)) h2n
-    have h3 : 10000000 * n ≤ 100000 * (n + 1) ^ 5 := by
-      have hsq : 100 * n ≤ (n + 1) ^ 2 := by clear * - hn; nlinarith
+    have h3 : 100000000 * n ≤ 100000 * (n + 1) ^ 5 := by
+      have hsq : 1000 * n ≤ (n + 1) ^ 2 := by clear * - hn; nlinarith
       have h5 : (n + 1) ^ 2 ≤ (n + 1) ^ 5 := Nat.pow_le_pow_right (by omega) (by omega)
       have hmul := Nat.mul_le_mul_left 100000 (hsq.trans h5)
-      linarith [show 100000 * (100 * n) = 10000000 * n by ring]
+      linarith [show 100000 * (1000 * n) = 100000000 * n by ring]
     omega
-  set Pρ := 1000000 - rc.ρNum
-  set Dρ := 1000000 - 2 * rc.ρNum
-  have hρ_hi : rc.ρNum ≤ 45000 := hs.hρ_hi
-  have h10000k_le : 1000000 * k ≤ Pρ * m := by
-    have hdev' : 100 * Int.natAbs (2 * (k : ℤ) - (m : ℤ)) ≤ 29 * m := hdev
-    have h645 : 1000000 * k ≤ 645000 * m := by clear * - hdev'; omega
-    have hPρ_ge : 645000 ≤ Pρ := by clear * - hρ_hi; omega
-    exact h645.trans (Nat.mul_le_mul_right m hPρ_ge)
-  set num := Pρ * m - 1000000 * k
-  have hm_le_n : m ≤ n := by clear * - hm_eq; omega
-  have h2M_w : 2000000 < 2 ^ E.w := by clear * - h10M_n hn; omega
-  have hPρm_w : Pρ * m < 2 ^ E.w := by
-    have : Pρ * m ≤ 1000000 * n := Nat.mul_le_mul (by clear * - hρ_hi; omega) hm_le_n
-    clear * - this h10M_n; omega
-  have h1000k_w : 1000000 * k < 2 ^ E.w := by clear * - h10M_n hkm hm_le_n; omega
-  have hm_w : m < 2 ^ E.w := by clear * - h10M_n hm_le_n; omega
+  have h100M_w : 100000000 < 2 ^ E.w := by clear * - h100M_n hn; omega
+  have h20k_w : 20000 < 2 ^ E.w := by omega
+  have h1M_w : 1672194 < 2 ^ E.w := by omega
+  have h3961_w : 3961 < 2 ^ E.w := by omega
+  have hm_w : m < 2 ^ E.w := by clear * - h100M_n hm_le_n; omega
   have hk_w : k < 2 ^ E.w := by clear * - hkm hm_w; omega
+  have h2k_w : 2 * k < 2 ^ E.w := by clear * - hkm hm_le_n h100M_n; omega
+  have hf_w : n - 3 * m < 2 ^ E.w := by clear * - h100M_n hn; omega
   have hm1_w : m₁ < 2 ^ E.w := by clear * - hm1 hm_w; omega
-  have hm2_w : m₂ < 2 ^ E.w := by have : m₂ = m - m₁ := rfl; clear * - this hm_w; omega
-  have hj1_w : j₁ < 2 ^ E.w := by clear * - hj1 hm1_w; omega
-  have hj2_w : j₂ < 2 ^ E.w := by clear * - hj2 hm2_w; omega
-  have h2num_w : 2 * num + Dρ < 2 ^ E.w := by
-    have hnum_le : num ≤ Pρ * m := Nat.sub_le _ _
-    have hPρ_le : Pρ * m ≤ 1000000 * n := Nat.mul_le_mul (by clear * - hρ_hi; omega) hm_le_n
-    have hD_le : Dρ ≤ 1000000 := Nat.sub_le _ _
-    clear * - hnum_le hPρ_le hD_le h10M_n hn; omega
-  have hj1mul_w : (m₁ + 1) * rc.ρNum < 2 ^ E.w := by
-    have h1 : (m₁ + 1) * rc.ρNum ≤ (n + 1) * 45000 := Nat.mul_le_mul (by clear * - hm1 hm_le_n; omega) hρ_hi
-    clear * - h1 h10M_n hn; omega
-  set σ0a := σ.set l5T4 Pρ
-  have d0a : den E (.asg l5T4 (.bin .sub (.k 1000000) (.r l5RhoN))) σ = (.ok σ0a, _) :=
+  have hm2_w : m₂ < 2 ^ E.w := by have : m₂ = m - m₁ := rfl; omega
+  have hj1_w : j₁ < 2 ^ E.w := by omega
+  have hj2_w : j₂ < 2 ^ E.w := by omega
+  set absD := absDiff2 m k
+  set S := sSumLayer m k
+  set dj := djLayer m k
+  set jB := jBigLayer m k
+  set jS := jSmlLayer m k
+  have habsD_le : absD ≤ m := by dsimp only [absD]; unfold absDiff2; split_ifs <;> omega
+  have habsD_w : absD < 2 ^ E.w := by omega
+  have hd2_w : absD * absD < 2 ^ E.w := by
+    have h1 : absD * absD ≤ m * m := Nat.mul_le_mul habsD_le habsD_le
+    -- direct bound via `2^(n+m+4) < 2^E.w`
+    have h3 : n * n ≤ 2 ^ (n + m + 4) := by
+      have hn1 : n ≤ 2 ^ (n / 10) := by
+        have hpoly := poly5_le_two_pow_div10 n hn
+        have h0 : n ≤ (n + 1) ^ 5 := by
+          have hsq : n ≤ (n + 1) ^ 2 := by clear * - hn; nlinarith
+          exact hsq.trans (Nat.pow_le_pow_right (by omega) (by omega))
+        exact le_trans h0 (le_trans (Nat.le_mul_of_pos_left _ (by norm_num)) hpoly)
+      calc n * n ≤ 2 ^ (n / 10) * 2 ^ (n / 10) := Nat.mul_le_mul hn1 hn1
+        _ = 2 ^ (n / 10 + n / 10) := (pow_add _ _ _).symm
+        _ ≤ 2 ^ (n + m + 4) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    exact lt_of_le_of_lt (h1.trans ((Nat.mul_le_mul hm_le_n hm_le_n).trans h3)) h2n
+  have hS_t1_w : 1672194 * m < 2 ^ E.w := by
+    have := Nat.mul_le_mul_left 1672194 hm_le_n; clear * - this h100M_n; omega
+  have hS_le : S ≤ 2 * m := by
+    have h1 : 1672194 * m / 100000000 ≤ m := Nat.div_le_of_le_mul (by omega)
+    have h2 : absD * absD / m ≤ m := Nat.div_le_of_le_mul (Nat.mul_le_mul habsD_le habsD_le)
+    dsimp only [S]; unfold sSumLayer; dsimp only; exact Nat.add_le_add h1 h2 |>.trans (by omega)
+  have hS_w : S < 2 ^ E.w := by omega
+  have hdj_mul_w : 3961 * absD < 2 ^ E.w := by
+    have := Nat.mul_le_mul_left 3961 (habsD_le.trans hm_le_n); clear * - this h100M_n; omega
+  have hdj_w : dj < 2 ^ E.w := by dsimp only [dj]; unfold djLayer; omega
+  have hSdj_w : S + dj < 2 ^ E.w := by omega
+  have hjB_w : jB < 2 ^ E.w := by dsimp only [jB]; unfold jBigLayer; omega
+  have hjS_w : jS < 2 ^ E.w := by dsimp only [jS]; unfold jSmlLayer; omega
+  have hjS_le_jB : jS ≤ jB := jSmlLayer_le_jBigLayer m k
+  -- Step 1: `l5T0 := 2 * l5K`
+  set σ1 := σ.set l5T0 (2 * k)
+  have d1 : den E (.asg l5T0 (.bin .mul (.k 2) (.r l5K))) σ = (.ok σ1, _) :=
     al_asg rfl (by
-      simp only [ev, rRho, Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 1000000 < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - hρ_hi h2M_w; omega : rc.ρNum < 2 ^ E.w)]
-      rw [opv_sub (by clear * - hρ_hi; omega) (by clear * - h2M_w; omega),
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : Pρ < 2 ^ E.w)])
-  set σ0b := σ0a.set l5T5 Dρ
-  have d0b : den E (.asg l5T5 (.bin .sub (.k 1000000) (.bin .mul (.k 2) (.r l5RhoN)))) σ0a = (.ok σ0b, _) :=
+      simp only [ev, rLayK, Nat.mod_eq_of_lt (by omega : 2 < 2 ^ E.w), Nat.mod_eq_of_lt hk_w]
+      rw [opv_mul h2k_w, Nat.mod_eq_of_lt h2k_w])
+  -- Step 2: `l5T1 := absDiff2 m k`
+  set σ2 := σ1.set l5T1 absD
+  have ⟨c2, d2, hc2⟩ : ∃ c2, den E (.ite (.r l5T0) (.r l5m) (.asg l5T1 (.bin .sub (.r l5m) (.r l5T0))) (.asg l5T1 (.bin .sub (.r l5T0) (.r l5m)))) σ1 = (.ok σ2, c2) ∧ c2 ≤ 20 := by
+    have eT0 : ev E σ1 (.r l5T0) = 2 * k := by simp [ev, σ1, Nat.mod_eq_of_lt h2k_w]
+    have em_1 : ev E σ1 (.r l5m) = m := by simp [ev, σ1, rm, Nat.mod_eq_of_lt hm_w]
+    by_cases hlt : 2 * k < m
+    · have habs_eq : absD = m - 2 * k := by dsimp only [absD]; unfold absDiff2; rw [if_pos hlt.le]
+      have db : den E (.asg l5T1 (.bin .sub (.r l5m) (.r l5T0))) σ1 = (.ok σ2, 4) := by
+        simpa [ecost] using al_asg (E := E) (σ := σ1) (x := l5T1) (e := .bin .sub (.r l5m) (.r l5T0)) (v := absD) rfl (by
+          simp only [ev, σ1, St.set_reg, show l5m ≠ l5T0 by decide, ↓reduceIte, rm,
+            Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt h2k_w]
+          rw [opv_sub hlt.le hm_w, ← habs_eq, Nat.mod_eq_of_lt habsD_w])
+      exact ⟨_, l5_den_ite_t (rfl : sf E σ1 (.r l5T0) = true) (rfl : sf E σ1 (.r l5m) = true) (by rw [eT0, em_1]; exact hlt) db, by simp only [ecost]; omega⟩
+    · have hle_m : m ≤ 2 * k := by omega
+      have habs_eq : absD = 2 * k - m := by
+        dsimp only [absD]; unfold absDiff2; split_ifs with h0
+        · have : 2 * k = m := by omega
+          omega
+        · rfl
+      have db : den E (.asg l5T1 (.bin .sub (.r l5T0) (.r l5m))) σ1 = (.ok σ2, 4) := by
+        simpa [ecost] using al_asg (E := E) (σ := σ1) (x := l5T1) (e := .bin .sub (.r l5T0) (.r l5m)) (v := absD) rfl (by
+          simp only [ev, σ1, St.set_reg, show l5m ≠ l5T0 by decide, ↓reduceIte, rm,
+            Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt h2k_w]
+          rw [opv_sub hle_m h2k_w, ← habs_eq, Nat.mod_eq_of_lt habsD_w])
+      exact ⟨_, l5_den_ite_f (rfl : sf E σ1 (.r l5T0) = true) (rfl : sf E σ1 (.r l5m) = true) (by rw [eT0, em_1]; exact hlt) db, by simp only [ecost]; omega⟩
+  -- Step 3: `l5T2 := S`
+  set σ3 := σ2.set l5T2 S
+  have d3 : den E (.asg l5T2 (.bin .add (.bin .div (.bin .mul (.k 1672194) (.r l5m)) (.k 100000000))
+      (.bin .div (.bin .mul (.r l5T1) (.r l5T1)) (.r l5m)))) σ2 = (.ok σ3, _) :=
     al_asg rfl (by
-      simp only [ev, σ0a, St.set_reg, show l5RhoN ≠ l5T4 by decide, ↓reduceIte, rRho,
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 1000000 < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 2 < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - hρ_hi h2M_w; omega : rc.ρNum < 2 ^ E.w)]
-      rw [opv_mul (by clear * - hρ_hi h2M_w; omega), opv_sub (by clear * - hρ_hi; omega) (by clear * - h2M_w; omega),
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : Dρ < 2 ^ E.w)])
-  set σ1 := σ0b.set l5T0 num
-  have d1 : den E (.asg l5T0 (.bin .sub (.bin .mul (.r l5T4) (.r l5m)) (.bin .mul (.k 1000000) (.r l5K)))) σ0b = (.ok σ1, _) :=
+      simp only [ev, σ2, σ1, St.set_reg, show l5m ≠ l5T1 by decide, show l5m ≠ l5T0 by decide, ↓reduceIte, rm,
+        Nat.mod_eq_of_lt h1M_w, Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt h100M_w, Nat.mod_eq_of_lt habsD_w]
+      rw [opv_mul hS_t1_w, opv_div, opv_mul hd2_w, opv_div, opv_add hS_w]
+      change S % 2 ^ E.w = S; exact Nat.mod_eq_of_lt hS_w)
+  -- Step 4: `l5T3 := dj`
+  set σ4 := σ3.set l5T3 dj
+  have d4 : den E (.asg l5T3 (.bin .div (.bin .mul (.k 3961) (.r l5T1)) (.k 20000))) σ3 = (.ok σ4, _) :=
     al_asg rfl (by
-      simp only [ev, σ0b, σ0a, St.set_reg, show l5T4 ≠ l5T5 by decide, show l5m ≠ l5T5 by decide,
-        show l5m ≠ l5T4 by decide, show l5K ≠ l5T5 by decide, show l5K ≠ l5T4 by decide, ↓reduceIte, rm, rLayK,
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : Pρ < 2 ^ E.w),
-        Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 1000000 < 2 ^ E.w),
-        Nat.mod_eq_of_lt hk_w]
-      rw [opv_mul hPρm_w, opv_mul h1000k_w, opv_sub h10000k_le hPρm_w,
-        Nat.mod_eq_of_lt (by clear * - h2num_w; omega)])
-  set σ2 := σ1.set l5m1 m₁
-  have d2 : den E (.asg l5m1 (.bin .div (.bin .add (.bin .mul (.k 2) (.r l5T0)) (.r l5T5)) (.bin .mul (.k 2) (.r l5T5)))) σ1 = (.ok σ2, _) :=
+      simp only [ev, σ3, σ2, St.set_reg, show l5T1 ≠ l5T2 by decide, ↓reduceIte,
+        Nat.mod_eq_of_lt h3961_w, Nat.mod_eq_of_lt habsD_w, Nat.mod_eq_of_lt h20k_w]
+      rw [opv_mul hdj_mul_w, opv_div]
+      change dj % 2 ^ E.w = dj; exact Nat.mod_eq_of_lt hdj_w)
+  -- Step 5: `l5T4 := jB`
+  set σ5 := σ4.set l5T4 jB
+  have d5 : den E (.asg l5T4 (.bin .div (.bin .add (.r l5T2) (.r l5T3)) (.k 2))) σ4 = (.ok σ5, _) :=
     al_asg rfl (by
-      have hm1_val_eq : m₁ = (2 * num + Dρ) / (2 * Dρ) := rfl
-      simp only [ev, σ1, σ0b, St.set_reg, show l5T5 ≠ l5T0 by decide, ↓reduceIte,
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 2 < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - h2num_w; omega : num < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : Dρ < 2 ^ E.w)]
-      rw [opv_mul (by clear * - h2num_w; omega), opv_add h2num_w,
-        opv_mul (by clear * - h2M_w; omega : 2 * Dρ < 2 ^ E.w), opv_div, ← hm1_val_eq]
-      exact Nat.mod_eq_of_lt hm1_w)
-  set σ3 := σ2.set l5m2 m₂
-  have d3 : den E (.asg l5m2 (.bin .sub (.r l5m) (.r l5m1))) σ2 = (.ok σ3, 4) := by
-    simpa [ecost] using al_asg (E := E) (σ := σ2) (x := l5m2) (e := .bin .sub (.r l5m) (.r l5m1)) (v := m₂) rfl (by
-      simp only [ev, σ2, σ1, σ0b, σ0a, St.set_reg, show l5m ≠ l5m1 by decide, show l5m ≠ l5T0 by decide,
-        show l5m ≠ l5T5 by decide, show l5m ≠ l5T4 by decide, ↓reduceIte, rm,
+      simp only [ev, σ4, σ3, St.set_reg, show l5T2 ≠ l5T3 by decide, ↓reduceIte,
+        Nat.mod_eq_of_lt hS_w, Nat.mod_eq_of_lt hdj_w, Nat.mod_eq_of_lt (by omega : 2 < 2 ^ E.w)]
+      rw [opv_add hSdj_w, opv_div]
+      change jB % 2 ^ E.w = jB; exact Nat.mod_eq_of_lt hjB_w)
+  -- Step 6: `l5T5 := jS`
+  set σ6 := σ5.set l5T5 jS
+  have d6 : den E (.asg l5T5 (.bin .div (.bin .sub (.r l5T2) (.r l5T3)) (.k 2))) σ5 = (.ok σ6, _) :=
+    al_asg rfl (by
+      simp only [ev, σ5, σ4, σ3, St.set_reg, show l5T2 ≠ l5T4 by decide, show l5T2 ≠ l5T3 by decide,
+        show l5T3 ≠ l5T4 by decide, ↓reduceIte, Nat.mod_eq_of_lt hS_w, Nat.mod_eq_of_lt hdj_w,
+        Nat.mod_eq_of_lt (by omega : 2 < 2 ^ E.w)]
+      rw [opv_sub hdj_le_S hS_w, opv_div]
+      change jS % 2 ^ E.w = jS; exact Nat.mod_eq_of_lt hjS_w)
+  -- Step 7: assign `(l5j1, l5j2, l5m1)` by branching on `2 * k < m`
+  have e6_T0 : ev E σ6 (.r l5T0) = 2 * k := by simp [ev, σ6, σ5, σ4, σ3, σ2, σ1, Nat.mod_eq_of_lt h2k_w]
+  have e6_m : ev E σ6 (.r l5m) = m := by simp [ev, σ6, σ5, σ4, σ3, σ2, σ1, rm, Nat.mod_eq_of_lt hm_w]
+  have h6_r : σ6.reg l5m = m ∧ σ6.reg l5K = k ∧ σ6.reg l5T4 = jB ∧ σ6.reg l5T5 = jS := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [σ6, σ5, σ4, σ3, σ2, σ1, rm, rLayK]
+  obtain ⟨σ7, c7, d7, hc7, rj1_7, rj2_7, rm1_7, hfr7, ha7, hp7⟩ :
+      ∃ σ7 c7, den E (.ite (.r l5T0) (.r l5m)
+          (.seq (.asg l5j1 (.r l5T4)) (.seq (.asg l5j2 (.r l5T5))
+            (.asg l5m1 (.bin .sub (.bin .add (.bin .sub (.r l5m) (.r l5K)) (.r l5T4)) (.r l5T5)))))
+          (.seq (.asg l5j1 (.r l5T5)) (.seq (.asg l5j2 (.r l5T4))
+            (.asg l5m1 (.bin .sub (.bin .sub (.r l5m) (.r l5K)) (.bin .sub (.r l5T4) (.r l5T5))))))) σ6 = (.ok σ7, c7) ∧
+      c7 ≤ 40 ∧ σ7.reg l5j1 = j₁ ∧ σ7.reg l5j2 = j₂ ∧ σ7.reg l5m1 = m₁ ∧
+      (∀ y, y ≠ l5j1 → y ≠ l5j2 → y ≠ l5m1 → σ7.reg y = σ6.reg y) ∧ σ7.arr = σ6.arr ∧ σ7.pos = σ6.pos := by
+    by_cases hlt : 2 * k < m
+    · have hj1_eq : j₁ = jB := by dsimp only [j₁]; unfold j1Layer; rw [if_pos hlt.le]
+      have hj2_eq : j₂ = jS := by dsimp only [j₂]; unfold j2Layer; rw [if_pos hlt.le]
+      have hm1_eq : m₁ = m - k + jB - jS := by dsimp only [m₁]; unfold m1Layer; rw [if_pos hlt.le]
+      set τa := σ6.set l5j1 jB
+      set τb := τa.set l5j2 jS
+      set τc := τb.set l5m1 m₁
+      have da : den E (.asg l5j1 (.r l5T4)) σ6 = (.ok τa, 2) :=
+        al_asg rfl (by simp [ev, h6_r.2.2.1, Nat.mod_eq_of_lt hjB_w])
+      have db : den E (.asg l5j2 (.r l5T5)) τa = (.ok τb, 2) :=
+        al_asg rfl (by simp [ev, τa, h6_r.2.2.2, Nat.mod_eq_of_lt hjS_w])
+      have dc : den E (.asg l5m1 (.bin .sub (.bin .add (.bin .sub (.r l5m) (.r l5K)) (.r l5T4)) (.r l5T5))) τb = (.ok τc, 8) := by
+        have hadd_w : m - k + jB < 2 ^ E.w := by omega
+        have hsub_le : jS ≤ m - k + jB := by omega
+        simpa [ecost] using al_asg (E := E) (σ := τb) (x := l5m1)
+          (e := .bin .sub (.bin .add (.bin .sub (.r l5m) (.r l5K)) (.r l5T4)) (.r l5T5)) (v := m₁) rfl (by
+          simp only [ev, τb, τa, St.set_reg, show l5m ≠ l5j2 by decide, show l5m ≠ l5j1 by decide,
+            show l5K ≠ l5j2 by decide, show l5K ≠ l5j1 by decide, show l5T4 ≠ l5j2 by decide,
+            show l5T4 ≠ l5j1 by decide, show l5T5 ≠ l5j2 by decide, show l5T5 ≠ l5j1 by decide,
+            ↓reduceIte, h6_r.1, h6_r.2.1, h6_r.2.2.1, h6_r.2.2.2,
+            Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt hk_w, Nat.mod_eq_of_lt hjB_w, Nat.mod_eq_of_lt hjS_w]
+          rw [opv_sub hkm hm_w, opv_add hadd_w, opv_sub hsub_le hadd_w, ← hm1_eq, Nat.mod_eq_of_lt hm1_w])
+      refine ⟨τc, _, l5_den_ite_t (rfl : sf E σ6 (.r l5T0) = true) (rfl : sf E σ6 (.r l5m) = true)
+        (by rw [e6_T0, e6_m]; exact hlt) (den_seq da (den_seq db dc)), by simp only [ecost]; omega,
+        by simp [τc, τb, τa, hj1_eq], by simp [τc, τb, hj2_eq], by simp [τc],
+        fun y h1 h2 h3 => by simp [τc, τb, τa, h1, h2, h3], rfl, rfl⟩
+    · have hj1_eq : j₁ = jS := by
+        dsimp only [j₁]; unfold j1Layer; split_ifs with h0
+        · have hd0 : absDiff2 m k = 0 := by unfold absDiff2; rw [if_pos h0]; omega
+          have hdj0 : djLayer m k = 0 := by unfold djLayer; rw [hd0]
+          dsimp only [jS]; unfold jBigLayer jSmlLayer; rw [hdj0]; simp
+        · rfl
+      have hj2_eq : j₂ = jB := by
+        dsimp only [j₂]; unfold j2Layer; split_ifs with h0
+        · have hd0 : absDiff2 m k = 0 := by unfold absDiff2; rw [if_pos h0]; omega
+          have hdj0 : djLayer m k = 0 := by unfold djLayer; rw [hd0]
+          dsimp only [jB]; unfold jBigLayer jSmlLayer; rw [hdj0]; simp
+        · rfl
+      have hm1_eq : m₁ = m - k - (jB - jS) := by
+        dsimp only [m₁]; unfold m1Layer; split_ifs with h0
+        · have hd0 : absDiff2 m k = 0 := by unfold absDiff2; rw [if_pos h0]; omega
+          have hdj0 : djLayer m k = 0 := by unfold djLayer; rw [hd0]
+          have he : jB = jS := by dsimp only [jB, jS]; unfold jBigLayer jSmlLayer; rw [hdj0]; simp
+          omega
+        · rfl
+      have hdj_le_mk : jB - jS ≤ m - k := by
+        by_contra hgt_mk
+        have h0 : m₁ = 0 := by omega
+        have h30 : 30 * m / 100 ≤ m₁ := by assumption
+        omega
+      set τa := σ6.set l5j1 jS
+      set τb := τa.set l5j2 jB
+      set τc := τb.set l5m1 m₁
+      have da : den E (.asg l5j1 (.r l5T5)) σ6 = (.ok τa, 2) :=
+        al_asg rfl (by simp [ev, h6_r.2.2.2, Nat.mod_eq_of_lt hjS_w])
+      have db : den E (.asg l5j2 (.r l5T4)) τa = (.ok τb, 2) :=
+        al_asg rfl (by simp [ev, τa, h6_r.2.2.1, Nat.mod_eq_of_lt hjB_w])
+      have dc : den E (.asg l5m1 (.bin .sub (.bin .sub (.r l5m) (.r l5K)) (.bin .sub (.r l5T4) (.r l5T5)))) τb = (.ok τc, 8) := by
+        simpa [ecost] using al_asg (E := E) (σ := τb) (x := l5m1)
+          (e := .bin .sub (.bin .sub (.r l5m) (.r l5K)) (.bin .sub (.r l5T4) (.r l5T5))) (v := m₁) rfl (by
+          simp only [ev, τb, τa, St.set_reg, show l5m ≠ l5j2 by decide, show l5m ≠ l5j1 by decide,
+            show l5K ≠ l5j2 by decide, show l5K ≠ l5j1 by decide, show l5T4 ≠ l5j2 by decide,
+            show l5T4 ≠ l5j1 by decide, show l5T5 ≠ l5j2 by decide, show l5T5 ≠ l5j1 by decide,
+            ↓reduceIte, h6_r.1, h6_r.2.1, h6_r.2.2.1, h6_r.2.2.2,
+            Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt hk_w, Nat.mod_eq_of_lt hjB_w, Nat.mod_eq_of_lt hjS_w]
+          rw [opv_sub hkm hm_w, opv_sub hjS_le_jB hjB_w, opv_sub hdj_le_mk (by omega), ← hm1_eq, Nat.mod_eq_of_lt hm1_w])
+      refine ⟨τc, _, l5_den_ite_f (rfl : sf E σ6 (.r l5T0) = true) (rfl : sf E σ6 (.r l5m) = true)
+        (by rw [e6_T0, e6_m]; exact hlt) (den_seq da (den_seq db dc)), by simp only [ecost]; omega,
+        by simp [τc, τb, τa, hj1_eq], by simp [τc, τb, hj2_eq], by simp [τc],
+        fun y h1 h2 h3 => by simp [τc, τb, τa, h1, h2, h3], rfl, rfl⟩
+  -- Step 8: `l5m2 := m - m₁`, `l5e1 := 0`, `l5e2 := f`
+  set σ8 := σ7.set l5m2 m₂
+  have d8 : den E (.asg l5m2 (.bin .sub (.r l5m) (.r l5m1))) σ7 = (.ok σ8, 4) := by
+    simpa [ecost] using al_asg (E := E) (σ := σ7) (x := l5m2) (e := .bin .sub (.r l5m) (.r l5m1)) (v := m₂) rfl (by
+      simp only [ev, hfr7 l5m (by decide) (by decide) (by decide), h6_r.1, rm1_7,
         Nat.mod_eq_of_lt hm_w, Nat.mod_eq_of_lt hm1_w]
       rw [opv_sub hm1 hm_w, Nat.mod_eq_of_lt hm2_w])
-  set σ4 := σ3.set l5j1 j₁
-  have d4 : den E (.asg l5j1 (.bin .div (.bin .mul (.bin .add (.r l5m1) (.k 1)) (.r l5RhoN)) (.k 1000000))) σ3 = (.ok σ4, _) :=
+  set σ9a := σ8.set l5e1 0
+  have d9a : den E (.asg l5e1 (.k 0)) σ8 = (.ok σ9a, 2) := by simp [den, sf, ev, σ9a, ecost, cc]
+  set σ9 := σ9a.set l5e2 (n - 3 * m)
+  have d9 : den E (.asg l5e2 (.r l5f)) σ9a = (.ok σ9, 2) :=
     al_asg rfl (by
-      simp only [ev, σ3, σ2, σ1, σ0b, σ0a, St.set_reg, show l5m1 ≠ l5m2 by decide,
-        show l5RhoN ≠ l5m2 by decide, show l5RhoN ≠ l5m1 by decide, show l5RhoN ≠ l5T0 by decide,
-        show l5RhoN ≠ l5T5 by decide, show l5RhoN ≠ l5T4 by decide, ↓reduceIte, rRho,
-        Nat.mod_eq_of_lt hm1_w, Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 1 < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - hρ_hi h2M_w; omega : rc.ρNum < 2 ^ E.w),
-        Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 1000000 < 2 ^ E.w)]
-      rw [opv_add (by clear * - hm1_w h10M_n hm_le_n hm1 hn; omega), opv_mul hj1mul_w, opv_div]
-      exact Nat.mod_eq_of_lt hj1_w)
-  set σ5 := σ4.set l5j2 j₂
-  have d5 : den E (.asg l5j2 (.bin .sub (.bin .add (.r l5j1) (.r l5m2)) (.r l5K))) σ4 = (.ok σ5, 6) := by
-    simpa [ecost] using al_asg (E := E) (σ := σ4) (x := l5j2)
-      (e := .bin .sub (.bin .add (.r l5j1) (.r l5m2)) (.r l5K)) (v := j₂) rfl (by
-      simp only [ev, σ4, σ3, σ2, σ1, σ0b, σ0a, St.set_reg, show l5m2 ≠ l5j1 by decide, show l5K ≠ l5j1 by decide,
-        show l5K ≠ l5m2 by decide, show l5K ≠ l5m1 by decide, show l5K ≠ l5T0 by decide,
-        show l5K ≠ l5T5 by decide, show l5K ≠ l5T4 by decide, ↓reduceIte, rLayK,
-        Nat.mod_eq_of_lt hj1_w, Nat.mod_eq_of_lt hm2_w, Nat.mod_eq_of_lt hk_w]
-      have hj1m2_w : j₁ + m₂ < 2 ^ E.w := by clear * - hj1 hm1 hm_le_n h10M_n; have : m₂ ≤ m := Nat.sub_le _ _; omega
-      rw [opv_add hj1m2_w, opv_sub (by clear * - hk_rel hj2; omega : k ≤ j₁ + m₂) hj1m2_w]
-      exact Nat.mod_eq_of_lt hj2_w)
-  set σ6 := σ5.set l5T0 (2 * m₁)
-  have d6 : den E (.asg l5T0 (.bin .mul (.k 2) (.r l5m1))) σ5 = (.ok σ6, _) :=
-    al_asg rfl (by
-      simp only [ev, σ5, σ4, σ3, σ2, St.set_reg, show l5m1 ≠ l5j2 by decide, show l5m1 ≠ l5j1 by decide,
-        show l5m1 ≠ l5m2 by decide, ↓reduceIte, Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 2 < 2 ^ E.w),
-        Nat.mod_eq_of_lt hm1_w]
-      have h2m1_w : 2 * m₁ < 2 ^ E.w := by clear * - hm1 hm_le_n h10M_n; omega
-      rw [opv_mul h2m1_w, Nat.mod_eq_of_lt h2m1_w])
-  set f := n - 3 * m
-  have hf_w : f < 2 ^ E.w := by have : f ≤ n := Nat.sub_le _ _; clear * - this h10M_n; omega
-  set σ7 := σ6.set l5T1 (f / 2)
-  have d7 : den E (.asg l5T1 (.bin .div (.r l5f) (.k 2))) σ6 = (.ok σ7, _) :=
-    al_asg rfl (by
-      simp only [ev, σ6, σ5, σ4, σ3, σ2, σ1, σ0b, σ0a, St.set_reg, show l5f ≠ l5T0 by decide, show l5f ≠ l5j2 by decide,
-        show l5f ≠ l5j1 by decide, show l5f ≠ l5m2 by decide, show l5f ≠ l5m1 by decide,
-        show l5f ≠ l5T5 by decide, show l5f ≠ l5T4 by decide, ↓reduceIte, rf,
-        Nat.mod_eq_of_lt hf_w, Nat.mod_eq_of_lt (by clear * - h2M_w; omega : 2 < 2 ^ E.w)]
-      rw [opv_div, Nat.mod_eq_of_lt (by clear * - hf_w; omega)])
-  -- Branch for `l5e1`
-  have h7_m : σ7.reg l5m = m := by simp [σ7, σ6, σ5, σ4, σ3, σ2, σ1, σ0b, σ0a, rm]
-  have h7_f : σ7.reg l5f = f := by simp [σ7, σ6, σ5, σ4, σ3, σ2, σ1, σ0b, σ0a, rf]
-  have h7_T0 : σ7.reg l5T0 = 2 * m₁ := by simp [σ7, σ6]
-  have h7_T1 : σ7.reg l5T1 = f / 2 := by simp [σ7]
-  have h7_B0 : σ7.reg l5B0N = rc.B0Num := by simp [σ7, σ6, σ5, σ4, σ3, σ2, σ1, σ0b, σ0a, rB0]
-  obtain ⟨σ8, c8, d8, hc8, re1_8, hfr8, ha8, hp8⟩ :=
-    l5LayerE1C_den (E := E) rc n m m₁ f k σ7 hm_eq rfl rfl hm1 hB0_le h2_100 h10M_n h7_m h7_f h7_T0 h7_T1 h7_B0
-  have he1_le : e₁ ≤ f := by
-    change e1Layer cfg n m k ≤ f; unfold e1Layer; dsimp only; split_ifs
-    · exact Nat.zero_le _
-    · exact le_trans (Nat.sub_le _ _) (Nat.div_le_self _ _)
-    · exact Nat.min_le_left _ _
-  have h8_o : ∀ r, r ∈ [l5N, l5m, l5f, l5P, l5NM, l5K, l5m1, l5m2, l5j1, l5j2] → σ8.reg r = σ5.reg r := by
-    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-      (rw [hfr8 _ (by decide) (by decide) (by decide)]; simp [σ7, σ6])
-  have h5_orig : ∀ r, r ∈ [l5N, l5m, l5f, l5P, l5NM, l5K] → σ5.reg r = σ.reg r := by
-    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl|rfl|rfl|rfl|rfl|rfl <;> simp [σ5, σ4, σ3, σ2, σ1, σ0b, σ0a]
-  have h5_pars : σ5.reg l5m1 = m₁ ∧ σ5.reg l5m2 = m₂ ∧ σ5.reg l5j1 = j₁ ∧ σ5.reg l5j2 = j₂ :=
-    ⟨by simp [σ5, σ4, σ3, σ2], by simp [σ5, σ4, σ3], by simp [σ5, σ4], by simp [σ5]⟩
-  change σ8.reg l5e1 = e₁ at re1_8
-  set σ9 := σ8.set l5e2 e₂
-  have d9 : den E (.asg l5e2 (.bin .sub (.r l5f) (.r l5e1))) σ8 = (.ok σ9, 4) := by
-    have he1_w : e₁ < 2 ^ E.w := lt_of_le_of_lt he1_le hf_w
-    have he2_w : e₂ < 2 ^ E.w := lt_of_le_of_lt (Nat.sub_le _ _) hf_w
-    simpa [ecost] using al_asg (E := E) (σ := σ8) (x := l5e2) (e := .bin .sub (.r l5f) (.r l5e1)) (v := e₂) rfl (by
-      simp only [ev, h8_o l5f (by simp), h5_orig l5f (by simp), rf, re1_8,
-        Nat.mod_eq_of_lt hf_w, Nat.mod_eq_of_lt he1_w]
-      rw [opv_sub he1_le hf_w, Nat.mod_eq_of_lt he2_w])
-  have hBin9 : ∀ i ≤ m, ∀ j ≤ m, σ9.arr aL5Bin (i * (m + 1) + j) = i.choose j := fun i hi j hj => by
-    rw [show σ9.arr aL5Bin = σ8.arr aL5Bin from rfl, ha8]; exact hBin i hi j hj
-  obtain ⟨σ17, cPB, dPB, hcPB, rLayK17, rLen17, rRk17, hfrPB, haPB, hpPB⟩ :=
-    l5LayerParamsB_den (E := E) cfg n m P NM k m₁ m₂ j₁ j₂ σ9 hn hm_eq hkm hm1 (Nat.sub_le _ _) hj1 hj2 rfl
-      hKbd.1 (hKbd.2.1.trans hP_lo) hPw hNM_pos hNM_le h2n hAbin
-      (by simp [σ9, h8_o l5N (by simp), h5_orig l5N (by simp), rN])
-      (by simp [σ9, h8_o l5m (by simp), h5_orig l5m (by simp), rm])
-      (by simp [σ9, h8_o l5P (by simp), h5_orig l5P (by simp), rP])
-      (by simp [σ9, h8_o l5NM (by simp), h5_orig l5NM (by simp), rNM])
-      (by simp [σ9, h8_o l5K (by simp), h5_orig l5K (by simp), rLayK])
-      (by simp [σ9, h8_o l5m1 (by simp), h5_pars.1])
-      (by simp [σ9, h8_o l5m2 (by simp), h5_pars.2.1])
-      (by simp [σ9, h8_o l5j1 (by simp), h5_pars.2.2.1])
-      (by simp [σ9, h8_o l5j2 (by simp), h5_pars.2.2.2]) hBin9
-  have hall : den E l5LayerParamsC σ = (.ok σ17, _) :=
-    den_seq d0a (den_seq d0b (den_seq d1 (den_seq d2 (den_seq d3 (den_seq d4 (den_seq d5 (den_seq d6 (den_seq d7 (den_seq d8 (den_seq d9 dPB))))))))))
-  have hB_pres : ∀ r, r ∈ [l5m1, l5m2, l5j1, l5j2, l5e1, l5e2] → r ∉ wr l5LayerParamsBCmd := by
-    intro r hr
-    have h0 : ([l5m1, l5m2, l5j1, l5j2, l5e1, l5e2]).all (fun x => decide (x ∉ wr l5LayerParamsBCmd)) = true := by decide +kernel
-    exact of_decide_eq_true (List.all_eq_true.mp h0 r hr)
-  refine ⟨σ17, _, hall, ?_,
-    by rw [hfrPB l5m1 (hB_pres l5m1 (by simp))]; simp [σ9, h8_o l5m1 (by simp), h5_pars.1],
-    by rw [hfrPB l5m2 (hB_pres l5m2 (by simp))]; simp [σ9, h8_o l5m2 (by simp), h5_pars.2.1],
-    by rw [hfrPB l5j1 (hB_pres l5j1 (by simp))]; simp [σ9, h8_o l5j1 (by simp), h5_pars.2.2.1],
-    by rw [hfrPB l5j2 (hB_pres l5j2 (by simp))]; simp [σ9, h8_o l5j2 (by simp), h5_pars.2.2.2],
-    by rw [hfrPB l5e1 (hB_pres l5e1 (by simp))]; simp [σ9, re1_8],
-    by rw [hfrPB l5e2 (hB_pres l5e2 (by simp))]; simp [σ9],
-    rLayK17, rLen17, rRk17,
-    fun y hy => den_frame (E := E) l5LayerParamsC σ σ17 (by rw [hall]) y hy,
-    by rw [haPB]; exact ha8, by rw [hpPB]; exact hp8⟩
-  have hcc := cc_consts_le
-  clear * - hcc hc8 hcPB
-  simp only [ecost]; omega
+      have hf9 : σ9a.reg l5f = n - 3 * m := by
+        simp [σ9a, σ8, hfr7 l5f (by decide) (by decide) (by decide), σ6, σ5, σ4, σ3, σ2, σ1, rf]
+      simp [ev, hf9, Nat.mod_eq_of_lt hf_w])
+  -- Step 9: `l5LayerParamsBCmd`
+  have hK_eq : l5LayerK cfg m k = m₁.choose j₁ * m₂.choose j₂ := rfl
+  obtain ⟨τ, cB, hdenB, hcB, rLayKτ, rLenτ, rRkτ, hfrB, haB, hpB⟩ :=
+    l5LayerParamsB_den (E := E) cfg n m P NM k m₁ m₂ j₁ j₂ σ9 hn hm_eq hkm hm1 (Nat.sub_le _ _) hj1 hj2
+      hK_eq (by omega) (hKbd.2.1.trans hP_lo) hPw hNM_pos hNM_le h2n hAbin
+      (by simp [σ9, σ9a, σ8, hfr7 l5N (by decide) (by decide) (by decide), σ6, σ5, σ4, σ3, σ2, σ1, rN])
+      (by simp [σ9, σ9a, σ8, hfr7 l5m (by decide) (by decide) (by decide), h6_r.1])
+      (by simp [σ9, σ9a, σ8, hfr7 l5P (by decide) (by decide) (by decide), σ6, σ5, σ4, σ3, σ2, σ1, rP])
+      (by simp [σ9, σ9a, σ8, hfr7 l5NM (by decide) (by decide) (by decide), σ6, σ5, σ4, σ3, σ2, σ1, rNM])
+      (by simp [σ9, σ9a, σ8, hfr7 l5K (by decide) (by decide) (by decide), h6_r.2.1])
+      (by simp [σ9, σ9a, σ8, rm1_7]) (by simp [σ9, σ9a, σ8])
+      (by simp [σ9, σ9a, σ8, rj1_7]) (by simp [σ9, σ9a, σ8, rj2_7])
+      (fun i hi j hj => by rw [show σ9.arr = σ.arr by simp [σ9, σ9a, σ8, ha7, σ6, σ5, σ4, σ3, σ2, σ1]]; exact hBin i hi j hj)
+  have hall : den E l5LayerParamsC σ = (.ok τ, _) :=
+    den_seq d1 (den_seq d2 (den_seq d3 (den_seq d4 (den_seq d5 (den_seq d6 (den_seq d7 (den_seq d8 (den_seq d9a (den_seq d9 hdenB)))))))))
+  have he1_0 : e₁ = 0 := rfl
+  have he2_f : e₂ = n - 3 * m := by simp [e₂, he1_0]
+  refine ⟨τ, _, hall, ?_,
+    by rw [hfrB l5m1 (by decide)]; simp [σ9, σ9a, σ8, rm1_7],
+    by rw [hfrB l5m2 (by decide)]; simp [σ9, σ9a, σ8],
+    by rw [hfrB l5j1 (by decide)]; simp [σ9, σ9a, σ8, rj1_7],
+    by rw [hfrB l5j2 (by decide)]; simp [σ9, σ9a, σ8, rj2_7],
+    by rw [hfrB l5e1 (by decide), he1_0]; simp [σ9, σ9a],
+    by rw [hfrB l5e2 (by decide), he2_f]; simp [σ9],
+    rLayKτ, rLenτ, rRkτ,
+    fun y hy => den_frame (E := E) l5LayerParamsC σ τ (by rw [hall]) y hy,
+    by rw [haB]; simp [σ9, σ9a, σ8, ha7, σ6, σ5, σ4, σ3, σ2, σ1],
+    by rw [hpB]; simp [σ9, σ9a, σ8, hp7, σ6, σ5, σ4, σ3, σ2, σ1]⟩
+  have := cc_consts_le; simp only [ecost]; omega
 
 private theorem l5TrialSetupC_den (m W P a0 s0 mask : ℕ) (σ : St)
     (hw : 1 ≤ E.w) (hmw : m < E.w) (hP : 0 < P) (ha0 : a0 < P - 1) (hs0 : s0 < P)
@@ -1643,7 +1627,7 @@ private theorem choose_sum_two_pow_le (N j : ℕ) (h2j : 2 * j ≤ N) (hD : 2 ^ 
     _ = (j + 1) * 2 ^ N := by rw [sum_const, card_range, smul_eq_mul]
 
 private theorem l5Side_nonemit_bound (n m m₁ m₂ j₁ j₂ e₁ e₂ LLen logExt : ℕ)
-    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hm12 : m₁ + m₂ = m)
+    (hn : 100000 ≤ n) (hm_eq : m = n / 3) (hm12 : m₁ + m₂ = m)
     (he_le : e₁ ≤ n - 3 * m) (he2_le : e₂ ≤ n - 3 * m)
     (hLLen : LLen ≤ 2 ^ m) (hlog : logExt ≤ n)
     (h2j : 2 * j₂ ≤ m₂) (hD2 : 2 ^ j₂ * m₂.choose j₂ ≤ 2 ^ m₂) :
@@ -1739,42 +1723,37 @@ private theorem sigOut_length_le (m j : ℕ) (cs : List ℕ) (hnd : cs.Nodup) (h
     _ = cs.length.choose j * 2 ^ j := by
         rw [sum_const, card_powersetCard, List.toFinset_card_of_nodup hnd, smul_eq_mul]
 
-private theorem l5_two_j2_le_m2 (n m m₁ m₂ j₂ ρN : ℕ) (hn : 100000 ≤ n) (hm : m = 32907 * n / 100000)
+private theorem l5_two_j2_le_m2 (n m m₁ m₂ j₂ ρN : ℕ) (hn : 100000 ≤ n) (hm : m = n / 3)
     (hm1 : m₁ ≤ 66 * m / 100) (hm2 : m₂ = m - m₁) (hρ : ρN ≤ 45000)
     (hnear : Int.natAbs ((j₂ : ℤ) - (((m₂ + 1) * ρN / 1000000 : ℕ) : ℤ)) ≤ 2) : 2 * j₂ ≤ m₂ := by
   have hmul : (m₂ + 1) * ρN ≤ (m₂ + 1) * 45000 := Nat.mul_le_mul_left _ hρ
   have hdiv : (m₂ + 1) * ρN / 1000000 ≤ (m₂ + 1) * 45000 / 1000000 := Nat.div_le_div_right hmul
   clear * - hn hm hm1 hm2 hdiv hnear; omega
 
-private theorem l5SigCap_bound (n m N j cap E_A E_w : ℕ) (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000)
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hE_cap : E_A * (4 * cap + 4) ≤ 2 ^ (E_w - 1))
+private theorem l5SigCap_bound (n m N j cap E_A E_w : ℕ) (hn : 100000 ≤ n) (hm_eq : m = n / 3)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap) (hE_cap : E_A * (4 * cap + 4) ≤ 2 ^ (E_w - 1))
     (hNm : N ≤ m) (h2j : 2 * j ≤ N) (hDj : 2 ^ j * N.choose j ≤ 2 ^ N) :
     E_A * ((∑ r ∈ range (j + 1), N.choose r * 2 ^ r) + 2) ≤ 2 ^ (E_w - 1) := by
   have h1 := choose_sum_two_pow_le N j h2j hDj
-  have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
-  have hj_pow : j + 1 ≤ 2 ^ (n - 3 * m) := by
-    have haux : ∀ t : ℕ, 100 ≤ t → 30 * t + 100 ≤ 2 ^ t := by
-      intro t ht
-      induction t, ht using Nat.le_induction with
-      | base =>
-        have h1 : 30 * 100 + 100 ≤ 2 ^ 12 := by decide
-        exact h1.trans (Nat.pow_le_pow_right (by decide) (by decide))
-      | succ t ht ih => rw [pow_succ]; omega
-    have := haux (n - 3 * m) (by omega)
-    omega
-  have h2 : (j + 1) * 2 ^ N ≤ 2 ^ (n - 2 * m) :=
-    calc (j + 1) * 2 ^ N ≤ 2 ^ (n - 3 * m) * 2 ^ m := Nat.mul_le_mul hj_pow (Nat.pow_le_pow_right (by decide) hNm)
-      _ = 2 ^ (n - 2 * m) := by rw [← pow_add]; congr 1; omega
+  have hj_pow : j + 1 ≤ 2 ^ (n / 10) := by
+    have hpoly := poly5_le_two_pow_div10 n hn
+    have hj_le : j + 1 ≤ n + 1 := by omega
+    have hpow : n + 1 ≤ (n + 1) ^ 5 := Nat.le_self_pow (by norm_num) (n + 1)
+    exact hj_le.trans (hpow.trans (le_trans (Nat.le_mul_of_pos_left _ (by norm_num)) hpoly))
+  have h2 : (j + 1) * 2 ^ N ≤ cap :=
+    calc (j + 1) * 2 ^ N ≤ 2 ^ (n / 10) * 2 ^ m := Nat.mul_le_mul hj_pow (Nat.pow_le_pow_right (by decide) hNm)
+      _ = 2 ^ (n / 10 + m) := (pow_add _ _ _).symm
+      _ ≤ 2 ^ (48235092 * n / 100000000) := Nat.pow_le_pow_right (by decide) (by omega)
+      _ ≤ cap := hcap_ge
   exact le_trans (Nat.mul_le_mul_left _ (by omega : (∑ r ∈ range (j + 1), N.choose r * 2 ^ r) + 2 ≤ 4 * cap + 4)) hE_cap
 
 private theorem l5TrialLeftC_den (n m blkM W Tgt P cap logExt tot0 m₁ m₂ j₁ j₂ e₁ e₂ a s_sh L : ℕ)
     (c : ℕ → ℕ) (LA cs1 cs2 : List ℕ) (σ1 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
+    (hn : 100000 ≤ n) (hm_eq : m = n / 3) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
     (hbm : blkM * m + m ≤ n) (hP0 : 0 < P) (ha : a < P) (hs_sh : s_sh < P) (hLP : L ≤ P)
     (hPP : P * P < 2 ^ E.w) (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + m + 4) < 2 ^ E.w) (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
     (hm1_m2 : m₁ + m₂ = m) (he1_e2 : e₁ + e₂ = n - 3 * m) (h2j2 : 2 * j₂ ≤ m₂)
     (hDj2 : 2 ^ j₂ * m₂.choose j₂ ≤ 2 ^ m₂) (hLA_pos : 0 < LA.length) (hLA_le : LA.length ≤ 2 ^ m)
     (hcs1_m1 : cs1.length = m₁) (hcs2_m2 : cs2.length = m₂)
@@ -1806,7 +1785,7 @@ private theorem l5TrialLeftC_den (n m blkM W Tgt P cap logExt tot0 m₁ m₂ j�
       σ2.pos = σ1.pos := by
   intro KL chunksL resL
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 48235092 * n / 100000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by omega)
@@ -1976,11 +1955,11 @@ private theorem l5TrialRightPre_den (m nB e₁ e₂ m₁ m₂ j₁ : ℕ) (σ2 :
 
 private theorem l5TrialRightC_den (n m blkM W Tgt P cap logExt totL m₁ m₂ j₁ j₂ e₁ e₂ a s_sh L : ℕ)
     (c : ℕ → ℕ) (LB cs1 cs2 : List ℕ) (σ2 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
+    (hn : 100000 ≤ n) (hm_eq : m = n / 3) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
     (hbm : blkM * m + m ≤ n) (hP0 : 0 < P) (ha : a < P) (hs_sh : s_sh < P) (hLP : L ≤ P)
     (hPP : P * P < 2 ^ E.w) (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + m + 4) < 2 ^ E.w) (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
     (hm1_m2 : m₁ + m₂ = m) (he1_e2 : e₁ + e₂ = n - 3 * m) (h2j1 : 2 * j₁ ≤ m₁)
     (hDj1 : 2 ^ j₁ * m₁.choose j₁ ≤ 2 ^ m₁) (hLB_pos : 0 < LB.length) (hLB_le : LB.length ≤ 2 ^ m)
     (hcs1_m1 : cs1.length = m₁) (hcs2_m2 : cs2.length = m₂)
@@ -2012,7 +1991,7 @@ private theorem l5TrialRightC_den (n m blkM W Tgt P cap logExt totL m₁ m₂ j�
       σ3.pos = σ2.pos := by
   intro KR chunksR resR
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 48235092 * n / 100000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by clear * - hw; omega)
@@ -2236,19 +2215,19 @@ private theorem l5TrialJoinWrap_den (n m e₁ e₂ f W Tgt P cap logCap totR : �
       (by simp only [List.mem_cons, List.not_mem_nil, or_false] at harr; rcases harr with rfl|rfl|rfl|rfl <;> decide), hp4⟩
 
 /-- One trial body execution theorem (`l5TrialBodyC_den`). -/
-private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
+private theorem l5TrialBodyC_den
     (n W Tgt P cap logCap logExt k a0 s0 tot0 : ℕ)
     (c : ℕ → ℕ) (LA LB : List ℕ) (fnd0 : List ℕ) (S : Finset ℕ) (σ : St)
     (hn : 100000 ≤ n) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
-    (hact : activeLayerReg rc n k)
+    (hact : activeLayerR5 n k)
     (hP_lo : 2 ^ Liu5.L0R3 n ≤ P) (hPP : P * P < 2 ^ E.w)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
     (hLogExt_eq : logExt = mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1)
-    (hSsub : S ⊆ range (mBlock cfgR3 n)) (hScard : S.card = m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
+    (hSsub : S ⊆ range (mBlock cfgR3 n)) (hScard : S.card = m1Layer cfgR3 (mBlock cfgR3 n) k)
     (ha0 : a0 < P - 1) (hs0 : s0 < P)
     (hSumW : ∑ j ∈ range n, c j ≤ W)
     (hLA_pos : 0 < LA.length) (hLB_pos : 0 < LB.length)
@@ -2263,17 +2242,17 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (rPowM : σ.reg l5PowM = 2 ^ mBlock cfgR3 n) (rPowF : σ.reg l5PowF = 2 ^ (n - 3 * mBlock cfgR3 n))
     (rTgt : σ.reg l5Tgt = Tgt) (rTot : σ.reg l5Tot = tot0) (rFnd : σ.reg l5Fnd = fnd0.length)
     (rLogCap : σ.reg l5LogCap = logCap) (rLogExt : σ.reg l5LogExt = logExt)
-    (rm1 : σ.reg l5m1 = m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rm2 : σ.reg l5m2 = mBlock cfgR3 n - m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rj1 : σ.reg l5j1 = j1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rj2 : σ.reg l5j2 = j2Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (re1 : σ.reg l5e1 = e1Layer (cfgOfReg rc) n (mBlock cfgR3 n) k)
-    (re2 : σ.reg l5e2 = (n - 3 * mBlock cfgR3 n) - e1Layer (cfgOfReg rc) n (mBlock cfgR3 n) k)
-    (rLen : σ.reg l5Len = intervalLen P (l5LayerK (cfgOfReg rc) (mBlock cfgR3 n) k))
+    (rm1 : σ.reg l5m1 = m1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rm2 : σ.reg l5m2 = mBlock cfgR3 n - m1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rj1 : σ.reg l5j1 = j1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rj2 : σ.reg l5j2 = j2Layer cfgR3 (mBlock cfgR3 n) k)
+    (re1 : σ.reg l5e1 = e1Layer cfgR3 n (mBlock cfgR3 n) k)
+    (re2 : σ.reg l5e2 = (n - 3 * mBlock cfgR3 n) - e1Layer cfgR3 n (mBlock cfgR3 n) k)
+    (rLen : σ.reg l5Len = intervalLen P (l5LayerK cfgR3 (mBlock cfgR3 n) k))
     (rM1 : σ.reg l5M1 = ∑ x ∈ S, 2 ^ x) (rA0 : σ.reg l5A0 = a0) (rS0 : σ.reg l5S0 = s0)
     (hArrW : ∀ j < n, σ.arr aL5W j = c j)
     (hArrA : ArrL aL5SumA LA σ) (hArrB : ArrL aL5SumB LB σ) (hArrFnd : ArrL aL5Fnd fnd0 σ) :
-    let cfg := cfgOfReg rc
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let w : Fin n → ℤ := fun i => (c i.val : ℤ)
     let blkM := bpMIdx n m w
@@ -2303,8 +2282,7 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5e1 = e1Layer cfg n m k at re1
   change σ.reg l5e2 = (n - 3 * m) - e1Layer cfg n m k at re2
   change σ.reg l5Len = intervalLen P (l5LayerK cfg m k) at rLen
-  have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32907 * n / 100000 := rfl
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
   have hm3 : 3 * m ≤ n := by omega
   set f := n - 3 * m
   set m₁ := m1Layer cfg m k; set m₂ := m - m₁
@@ -2315,13 +2293,16 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   set s_sh := (P - (s0 + (a * ((2 * W) % P)) % P) % P) % P
   set mask := ∑ x ∈ S, 2 ^ x
   set cs1 := splitCoords m mask true; set cs2 := splitCoords m mask false
-  have hp := activeLayerReg_params rc hrc n k hn hact
-  change m₁ ≤ m ∧ 34 * m / 100 ≤ m₁ ∧ m₁ ≤ 66 * m / 100 ∧
+  have hp := activeLayerR5_params n k hn hact
+  rw [show mBlockR4 n = m by rw [hm_eq]; rfl] at hp
+  change m₁ ≤ m ∧ 30 * m / 100 ≤ m₁ ∧ m₁ ≤ 70 * m / 100 ∧
       j₁ ≤ m₁ ∧ j₁ ≤ k ∧ j₂ ≤ m₂ ∧ k = j₁ + (m₂ - j₂) ∧
-      2 * (j₁ + j₂) ≤ sR4 rc m ∧
-      Int.natAbs ((j₂ : ℤ) - (((m₂ + 1) * rc.ρNum / 1000000 : ℕ) : ℤ)) ≤ 2 ∧ _ at hp
-  obtain ⟨hm1, hm1lo, hm1hi, hj1, _, hj2, _, _, hnear2, _⟩ := hp
-  have hKbd := activeLayerReg_K_bounds rc hrc n k hn hact
+      2 * (j₁ + j₂) ≤ sR4 m ∧
+      1000 * j₁ ≤ 115 * m₁ ∧ 1000 * j₂ ≤ 115 * m₂ ∧
+      1000 * j₁ ≥ 5 * m₁ ∧ 1000 * j₂ ≥ 5 * m₂ at hp
+  obtain ⟨hm1, hm1lo, hm1hi, hj1, _, hj2, _, _, hj1_115, hj2_115, _, _⟩ := hp
+  have hKbd := activeLayerR5_K_bounds n k hn hact
+  rw [show mBlockR4 n = m by rw [hm_eq]; rfl] at hKbd
   change 0 < l5LayerK cfg m k ∧ l5LayerK cfg m k ≤ 2 ^ Liu5.L0R3 n ∧
       2 ^ j₁ * m₁.choose j₁ ≤ 2 ^ m₁ ∧ 2 ^ j₂ * m₂.choose j₂ ≤ 2 ^ m₂ at hKbd
   have hP0 : 0 < P := lt_of_lt_of_le (Nat.two_pow_pos _) hP_lo
@@ -2331,13 +2312,9 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     have h1 : (blkM + 1) * m ≤ 3 * m := Nat.mul_le_mul_right m (by clear * - hblk_lt; omega)
     have h2 : (blkM + 1) * m = blkM * m + m := by ring
     clear * - h1 h2 hm3; omega
-  have he1_le : e₁ ≤ f := by
-    change e1Layer cfg n m k ≤ f; unfold e1Layer; dsimp only; split_ifs
-    · exact Nat.zero_le _
-    · exact le_trans (Nat.sub_le _ _) (Nat.div_le_self _ _)
-    · exact Nat.min_le_left _ _
+  have he1_le : e₁ ≤ f := by change e1Layer cfg n m k ≤ f; unfold e1Layer; exact Nat.zero_le _
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 48235092 * n / 100000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by clear * - hw; omega)
@@ -2354,11 +2331,8 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   obtain ⟨hnd1, hnd2, hlt1, hlt2, hdisj12, hcs1_eq, hcs2_eq, hcs1_len, hcs2_len⟩ := splitCoords_props hSsub
   have hcs1_m1 : cs1.length = m₁ := hcs1_len.trans hScard
   have hcs2_m2 : cs2.length = m₂ := by rw [hcs2_len, hScard]
-  have h2j1 : 2 * j₁ ≤ m₁ := by
-    have hmul : (m₁ + 1) * rc.ρNum ≤ (m₁ + 1) * 45000 := Nat.mul_le_mul_left _ hs.hρ_hi
-    have hdiv : j₁ ≤ (m₁ + 1) * 45000 / 1000000 := Nat.div_le_div_right hmul
-    clear * - hm1lo hm1hi hm_eq hn hdiv; omega
-  have h2j2 : 2 * j₂ ≤ m₂ := l5_two_j2_le_m2 n m m₁ m₂ j₂ rc.ρNum hn hm_eq hm1hi rfl hs.hρ_hi hnear2
+  have h2j1 : 2 * j₁ ≤ m₁ := by clear * - hj1_115; omega
+  have h2j2 : 2 * j₂ ≤ m₂ := by clear * - hj2_115; omega
   have hDisjA : ∀ i ∈ (bpOf n m w).A, ¬ (3 * m ≤ i.val ∧ i.val < 3 * m + e₁) := by
     intro i hi ⟨hlo, _⟩
     exact disjoint_left.mp (bpOf n m w).disj_AE hi (by rw [bpOf_E_eq]; simp [blockE, hlo])
@@ -2652,14 +2626,14 @@ private theorem l5LP_pres : ∀ r ∈ l5PersRegs ++ [l5K, l5Tot, l5Fnd], r ∉ w
   have hall : (l5PersRegs ++ [l5K, l5Tot, l5Fnd]).all (fun x => decide (x ∉ wr l5LayerParamsC)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp hall r hr)
 
-private theorem l5_seqL_dsValid (rc : RegCert) {w n P m : ℕ} (hm : m = mBlock cfgR3 n) (ρw : ℕ → BitVec w) (L : List ℕ) (q : ℕ)
-    (hall : ∀ j ∈ L, activeLayerReg rc n j) :
-    l5DsValid rc n P (runP (seqL L fun j => l5DrawTrial P m (m1Layer (cfgOfReg rc) m j) (n ^ 2)) ρw q).1 := by
+private theorem l5_seqL_dsValid {w n P m : ℕ} (hm : m = mBlock cfgR3 n) (ρw : ℕ → BitVec w) (L : List ℕ) (q : ℕ)
+    (hall : ∀ j ∈ L, activeLayerR5 n j) :
+    l5DsValid n P (runP (seqL L fun j => l5DrawTrial P m (m1Layer cfgR3 m j) (n ^ 2)) ρw q).1 := by
   subst hm
-  exact l5_seqL_valid_aux (m := mBlock cfgR3 n) (act := activeLayerReg rc n)
-    (fm := m1Layer (cfgOfReg rc) (mBlock cfgR3 n)) ρw L q hall
+  exact l5_seqL_valid_aux (m := mBlock cfgR3 n) (act := activeLayerR5 n)
+    (fm := m1Layer cfgR3 (mBlock cfgR3 n)) ρw L q hall
 
-private theorem l5_fold_props (rc : RegCert) (hrc : checkRegCert rc = true)
+private theorem l5_fold_props
     {n W Tgt P cap : ℕ} [NeZero P]
     (hn : 100000 ≤ n) (hP_lo : 2 ^ Liu5.L0R3 n ≤ P) (c : ℕ → ℕ) (LA LB : List ℕ)
     (hSumW : ∑ j ∈ range n, c j ≤ W) (hLA_nd : LA.Nodup) (hLB_nd : LB.Nodup)
@@ -2667,11 +2641,11 @@ private theorem l5_fold_props (rc : RegCert) (hrc : checkRegCert rc = true)
     (hLA_mem : ∀ x : ℕ, x ∈ LA ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).A)
     (hLB_mem : ∀ x : ℕ, x ∈ LB ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).B)
     (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) (st0 : List ℕ × ℕ)
-    (hval : l5DsValid rc n P ds) (h1 : st0.2 ≤ cap + 1) (h2 : st0.1.length ≤ st0.2) (h3 : st0.1.length ≤ cap)
+    (hval : l5DsValid n P ds) (h1 : st0.2 ≤ cap + 1) (h2 : st0.1.length ≤ st0.2) (h3 : st0.1.length ≤ cap)
     (h4 : ∀ cw ∈ st0.1, ClWordValid n (mBlock cfgR3 n) LA LB cw) :
     let m := mBlock cfgR3 n
     let blkM := bpMIdx n m (fun i => (c i.val : ℤ))
-    let st' := ds.foldl (l5TrialStep (cfgOfReg rc) n m blkM W Tgt P cap c LA LB) st0
+    let st' := ds.foldl (l5TrialStep cfgR3 n m blkM W Tgt P cap c LA LB) st0
     st'.2 ≤ cap + 1 ∧ st'.1.length ≤ st'.2 ∧ st'.1.length ≤ cap ∧ st0.2 ≤ st'.2 ∧
     (∀ cw ∈ st'.1, ClWordValid n m LA LB cw) := by
   induction ds generalizing st0 with
@@ -2679,8 +2653,8 @@ private theorem l5_fold_props (rc : RegCert) (hrc : checkRegCert rc = true)
   | cons p rest ih =>
     have hpv := hval p List.mem_cons_self
     obtain ⟨ht1, hft1, hfc1, hmo1, _, hgood1, _⟩ :=
-      l5TrialStep_props rc hrc hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem h1 h2 h3 hpv.1 hpv.2
-    have hcw1 : ∀ cw ∈ (l5TrialStep (cfgOfReg rc) n (mBlock cfgR3 n) (bpMIdx n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))) W Tgt P cap c LA LB st0 p).1,
+      l5TrialStep_props hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem h1 h2 h3 hpv.1 hpv.2
+    have hcw1 : ∀ cw ∈ (l5TrialStep cfgR3 n (mBlock cfgR3 n) (bpMIdx n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))) W Tgt P cap c LA LB st0 p).1,
         ClWordValid n (mBlock cfgR3 n) LA LB cw := fun cw hcw => by
       rcases hgood1 cw hcw with h | h; exact h4 cw h; exact h.1
     obtain ⟨ht2, hft2, hfc2, hmo2, hcw2⟩ :=
@@ -2733,7 +2707,7 @@ private theorem foldl_append_single {α β : Type} (step : α → β → α) (st
     l.foldl step st0 = step (l1.foldl step st0) x := by
   rw [hl, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
-private theorem l5_fold_eq_mono (rc : RegCert) (hrc : checkRegCert rc = true)
+private theorem l5_fold_eq_mono
     {n W Tgt P cap : ℕ} [NeZero P]
     (hn : 100000 ≤ n) (hP_lo : 2 ^ Liu5.L0R3 n ≤ P) (c : ℕ → ℕ) (LA LB : List ℕ)
     (hSumW : ∑ j ∈ range n, c j ≤ W) (hLA_nd : LA.Nodup) (hLB_nd : LB.Nodup)
@@ -2741,20 +2715,20 @@ private theorem l5_fold_eq_mono (rc : RegCert) (hrc : checkRegCert rc = true)
     (hLA_mem : ∀ x : ℕ, x ∈ LA ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).A)
     (hLB_mem : ∀ x : ℕ, x ∈ LB ↔ (x : ℤ) ∈ sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).B)
     (ds1 ds2 ds3 : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) (st0 : List ℕ × ℕ)
-    (heq : ds3 = ds1 ++ ds2) (hval1 : l5DsValid rc n P ds1) (hval2 : l5DsValid rc n P ds2)
+    (heq : ds3 = ds1 ++ ds2) (hval1 : l5DsValid n P ds1) (hval2 : l5DsValid n P ds2)
     (h1 : st0.2 ≤ cap + 1) (h2 : st0.1.length ≤ st0.2) (h3 : st0.1.length ≤ cap)
     (h4 : ∀ cw ∈ st0.1, ClWordValid n (mBlock cfgR3 n) LA LB cw) :
     let m := mBlock cfgR3 n
     let blkM := bpMIdx n m (fun i => (c i.val : ℤ))
-    (ds1.foldl (l5TrialStep (cfgOfReg rc) n m blkM W Tgt P cap c LA LB) st0).2 ≤
-      (ds3.foldl (l5TrialStep (cfgOfReg rc) n m blkM W Tgt P cap c LA LB) st0).2 := by
+    (ds1.foldl (l5TrialStep cfgR3 n m blkM W Tgt P cap c LA LB) st0).2 ≤
+      (ds3.foldl (l5TrialStep cfgR3 n m blkM W Tgt P cap c LA LB) st0).2 := by
   subst heq
   intro m blkM
   rw [List.foldl_append]
-  set st1 := ds1.foldl (l5TrialStep (cfgOfReg rc) n m blkM W Tgt P cap c LA LB) st0
-  have hp1 := l5_fold_props rc hrc (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+  set st1 := ds1.foldl (l5TrialStep cfgR3 n m blkM W Tgt P cap c LA LB) st0
+  have hp1 := l5_fold_props (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
     ds1 st0 hval1 h1 h2 h3 h4
-  exact (l5_fold_props rc hrc (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+  exact (l5_fold_props (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
     ds2 st1 hval2 hp1.1 hp1.2.1 hp1.2.2.1 hp1.2.2.2.2).2.2.2.1
 
 private theorem arrL_of_eq {a : ℕ} {L1 L2 : List ℕ} {σ : St} (h : L1 = L2) (hA : ArrL a L1 σ) :
@@ -2765,22 +2739,22 @@ private theorem l5TrialStep_of_gt (cfg : Liu5Cfg) {n m blkM W Tgt P cap : ℕ} {
     l5TrialStep cfg n m blkM W Tgt P cap c LA LB st (k, some (S, a0, s0)) = st := by
   unfold l5TrialStep; simp only [hov, ↓reduceIte]
 
-private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
+private theorem l5LayerTrialsC_den
     (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNat)
     (n W Tgt P LcP cap logCap logExt k Rk pos0 : ℕ) [NeZero P]
     (c : ℕ → ℕ) (LA LB : List ℕ) (st0 : List ℕ × ℕ) (τ2 : St)
-    (hn : 100000 ≤ n) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w) (hactk : activeLayerReg rc n k)
+    (hn : 100000 ≤ n) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w) (hactk : activeLayerR5 n k)
     (hP_lo : 2 ^ Liu5.L0R3 n ≤ P) (hP2 : 2 ≤ P) (hPP : P * P < 2 ^ E.w)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hcap_w : 4 * cap + 4 < 2 ^ E.w)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap) (hcap_w : 4 * cap + 4 < 2 ^ E.w)
     (hmw : mBlock cfgR3 n < E.w) (hn2_2w : n ^ 2 < 2 ^ E.w) (hLcP_w : LcP < 2 ^ E.w)
     (hbL : bitsFor P ≤ LcP + 1) (hbw : bitsFor P < E.w) (hρw : ∀ p, E.ρ p < 2 ^ E.w)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
     (hLogExt_eq : logExt = mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1)
     (hRk_w : Rk < 2 ^ E.w)
-    (hDraw_le_base : m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k * (50 * mBlock cfgR3 n + 23 * n ^ 2 + 203) +
+    (hDraw_le_base : m1Layer cfgR3 (mBlock cfgR3 n) k * (50 * mBlock cfgR3 n + 23 * n ^ 2 + 203) +
       10 * mBlock cfgR3 n + 30 * LcP + 46 * n ^ 2 + 220 + 650 ≤
       50 * (n + 1) ^ 2 * 2 ^ (n - 2 * mBlock cfgR3 n))
     (hSumW : ∑ j ∈ range n, c j ≤ W) (hLA_pos : 0 < LA.length) (hLB_pos : 0 < LB.length)
@@ -2796,19 +2770,19 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (rNA : τ2.reg l5NA = LA.length) (rNB : τ2.reg l5NB = LB.length)
     (rPowM : τ2.reg l5PowM = 2 ^ mBlock cfgR3 n) (rPowF : τ2.reg l5PowF = 2 ^ (n - 3 * mBlock cfgR3 n))
     (rTgt : τ2.reg l5Tgt = Tgt) (rLogCap : τ2.reg l5LogCap = logCap) (rLogExt : τ2.reg l5LogExt = logExt)
-    (rm1 : τ2.reg l5m1 = m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rm2 : τ2.reg l5m2 = mBlock cfgR3 n - m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rj1 : τ2.reg l5j1 = j1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (rj2 : τ2.reg l5j2 = j2Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
-    (re1 : τ2.reg l5e1 = e1Layer (cfgOfReg rc) n (mBlock cfgR3 n) k)
-    (re2 : τ2.reg l5e2 = (n - 3 * mBlock cfgR3 n) - e1Layer (cfgOfReg rc) n (mBlock cfgR3 n) k)
-    (rLen : τ2.reg l5Len = intervalLen P (l5LayerK (cfgOfReg rc) (mBlock cfgR3 n) k))
+    (rm1 : τ2.reg l5m1 = m1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rm2 : τ2.reg l5m2 = mBlock cfgR3 n - m1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rj1 : τ2.reg l5j1 = j1Layer cfgR3 (mBlock cfgR3 n) k)
+    (rj2 : τ2.reg l5j2 = j2Layer cfgR3 (mBlock cfgR3 n) k)
+    (re1 : τ2.reg l5e1 = e1Layer cfgR3 n (mBlock cfgR3 n) k)
+    (re2 : τ2.reg l5e2 = (n - 3 * mBlock cfgR3 n) - e1Layer cfgR3 n (mBlock cfgR3 n) k)
+    (rLen : τ2.reg l5Len = intervalLen P (l5LayerK cfgR3 (mBlock cfgR3 n) k))
     (rRk : τ2.reg l5Rk = Rk)
     (hp2 : τ2.pos = pos0) (rTot2 : τ2.reg l5Tot = st0.2) (rFnd2 : τ2.reg l5Fnd = st0.1.length)
     (hArrF2 : ArrL aL5Fnd st0.1 τ2)
     (hArrW : ∀ j < n, τ2.arr aL5W j = c j)
     (hArrA : ArrL aL5SumA LA τ2) (hArrB : ArrL aL5SumB LB τ2) :
-    let cfg := cfgOfReg rc
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let blkM := bpMIdx n m (fun i => (c i.val : ℤ))
     let Cbase := 1500 * (n + 1) ^ 2 * 2 ^ (n - 2 * m)
@@ -2820,9 +2794,12 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       ArrL aL5Fnd trSt.1 τ3 ∧
       (∀ arr, arr ∈ [aL5W, aL5Bin, aL5SumA, aL5SumB] → τ3.arr arr = τ2.arr arr) := by
   intro cfg m blkM Cbase
-  have hm_eq : m = 32907 * n / 100000 := rfl
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
   have hPw : P < 2 ^ E.w := lt_of_le_of_lt (Nat.le_mul_of_pos_left P (by clear * - hP2; omega)) hPP
-  have hm1_le : m1Layer cfg m k ≤ m := (activeLayerReg_params rc hrc n k hn hactk).1
+  have hm1_le : m1Layer cfg m k ≤ m := by
+    have h := (activeLayerR5_params n k hn hactk).1
+    have heq : mBlockR4 n = m := by rw [hm_eq]; rfl
+    rwa [heq] at h
   have hm_cap_t : m + 1 ≤ 4 * cap + 4 := by
     have hmn : m + 1 ≤ n + 1 := by clear * - hn hm_eq; omega
     have hsq : m + 1 ≤ (n + 1) * (n + 1) := hmn.trans (Nat.le_mul_of_pos_right _ (Nat.succ_pos n))
@@ -2831,7 +2808,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       have : 1 * ((n + 1) * (n + 1)) ≤ 65 * ((n + 1) * (n + 1)) := Nat.mul_le_mul_right _ (by decide)
       clear * - this; linarith [show 65 * (n + 1) * (n + 1) = 65 * ((n + 1) * (n + 1)) by ring]
     have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-      (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
+      (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 48235092 * n / 100000000)).trans hcap_ge
     have h2d : 2 ^ (n / 10) ≤ 2 ^ (n - 2 * m) := Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega)
     clear * - hsq h65 hq h2d h2m_cap; omega
   let trDrawF : ℕ → List (ℕ × Option (Finset ℕ × ℕ × ℕ)) × ℕ := fun t =>
@@ -2845,22 +2822,22 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       let one := runP (l5DrawTrial (w := E.w) P m (m1Layer cfg m k) (n ^ 2)) ρw (trDrawF t).2
       trDrawF (t + 1) = ((trDrawF t).1 ++ [(k, one.1)], one.2) := fun t =>
     runP_seqL_repSnoc_succ (fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw k pos0 t
-  have hTrValid : ∀ t, l5DsValid rc n P (trDrawF t).1 := fun t =>
-    l5_seqL_dsValid rc rfl ρw (repSnoc k t) pos0 (fun j hj => by
+  have hTrValid : ∀ t, l5DsValid n P (trDrawF t).1 := fun t =>
+    l5_seqL_dsValid rfl ρw (repSnoc k t) pos0 (fun j hj => by
       rw [repSnoc_eq_replicate] at hj
       obtain ⟨_, rfl⟩ := List.mem_replicate.mp hj; exact hactk)
   have hTrProps : ∀ t, (trStF t).2 ≤ cap + 1 ∧ (trStF t).1.length ≤ (trStF t).2 ∧ (trStF t).1.length ≤ cap ∧
       (∀ cw ∈ (trStF t).1, ClWordValid n m LA LB cw) := by
     intro t
-    have := l5_fold_props rc hrc (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+    have := l5_fold_props (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
       (trDrawF t).1 st0 (hTrValid t) hst0_1 hst0_2 hst0_3 hst0_4
     exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2.2⟩
   have hTrMono : ∀ t, (trStF t).2 ≤ (trStF (t + 1)).2 := fun t =>
-    l5_fold_eq_mono rc hrc (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+    l5_fold_eq_mono (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
       (trDrawF t).1 _ (trDrawF (t + 1)).1 st0
       (congrArg Prod.fst (runP_seqL_repSnoc_app (fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw k pos0 t))
       (hTrValid t)
-      (l5_seqL_dsValid rc rfl ρw [k] (trDrawF t).2 (fun j hj => by rw [List.mem_singleton.mp hj]; exact hactk))
+      (l5_seqL_dsValid rfl ρw [k] (trDrawF t).2 (fun j hj => by rw [List.mem_singleton.mp hj]; exact hactk))
       hst0_1 hst0_2 hst0_3 hst0_4
   let IT : ℕ → St → Prop := fun t ρ =>
     (∀ r ∈ l5LayerRegs, ρ.reg r = τ2.reg r) ∧
@@ -2951,7 +2928,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
         · have hSv : S ⊆ range m ∧ S.card = m1Layer cfg m k ∧ a0 < P - 1 ∧ s0 < P :=
             l5_drawTrial_some_props ρw (trDrawF t).2 hdraw_o
           obtain ⟨ρ2, cBd, dBd, hcBd, rTot2', rFnd2', hArrF2', _, haBd, hpBd⟩ :=
-            l5TrialBodyC_den (E := E) rc hrc n W Tgt P cap logCap logExt k a0 s0 (trStF t).2 c LA LB (trStF t).1 S ρ1
+            l5TrialBodyC_den (E := E) n W Tgt P cap logCap logExt k a0 s0 (trStF t).2 c LA LB (trStF t).1 S ρ1
               hn hA hw hactk hP_lo hPP hP_ks_cap h2n hE_cap hcap_ge hLogCap_w hCapLog hLogExt_eq
               hSv.1 hSv.2.1 hSv.2.2.1 hSv.2.2.2 hSumW hLA_pos hLB_pos hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
               (Nat.le_of_not_lt hovT) htp.2.1 htp.2.2.1
@@ -3017,7 +2994,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
    `l5EvalR3 ... ds` on EVERY tape `ρw` (matching `Liu5/StageErr.l5StageProg`).
 3. Worst-case deterministic step bound `c ≤ (350 * logCap + 400) * (cap + 1) + 300 * (n + 1)`
    unconditionally across ALL random tapes! -/
-theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
+theorem l5StageC_den
     (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNat)
     (n W Tgt P LcP cap logCap logExt : ℕ) [NeZero P]
     (c : ℕ → ℕ) (LA LB : List ℕ) (σ : St)
@@ -3026,12 +3003,12 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap)
+    (hcap_ge : 2 ^ (48235092 * n / 100000000) ≤ cap)
     (hLcP_le : LcP ≤ n) (hbL : bitsFor P ≤ LcP + 1) (hbw : bitsFor P < E.w)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
     (hLogExt_eq : logExt = mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1)
     (hSumW : ∑ j ∈ range n, c j ≤ W)
-    (hNM_lo : regThresh n rc.dHiNum <
+    (hNM_lo : 2 ^ (mBlock cfgR3 n - 18 * n / 1000) <
       (sumSet (fun i : Fin n => (c i.val : ℤ)) (bpOf n (mBlock cfgR3 n) (fun i => (c i.val : ℤ))).M).card)
     (hLA_pos : 0 < LA.length) (hLB_pos : 0 < LB.length)
     (hLA_nd : LA.Nodup) (hLB_nd : LB.Nodup)
@@ -3046,12 +3023,11 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (rNA : σ.reg l5NA = LA.length) (rNB : σ.reg l5NB = LB.length)
     (rPowM : σ.reg l5PowM = 2 ^ mBlock cfgR3 n) (rPowF : σ.reg l5PowF = 2 ^ (n - 3 * mBlock cfgR3 n))
     (rTgt : σ.reg l5Tgt = Tgt) (rLogCap : σ.reg l5LogCap = logCap) (rLogExt : σ.reg l5LogExt = logExt)
-    (rRho : σ.reg l5RhoN = rc.ρNum) (rB0 : σ.reg l5B0N = rc.B0Num)
     (hArrW : ∀ j < n, σ.arr aL5W j = c j)
     (hBin : ∀ i ≤ mBlock cfgR3 n, ∀ j ≤ mBlock cfgR3 n,
       σ.arr aL5Bin (i * (mBlock cfgR3 n + 1) + j) = i.choose j)
     (hArrA : ArrL aL5SumA LA σ) (hArrB : ArrL aL5SumB LB σ) :
-    let cfg := cfgOfReg rc
+    let cfg := cfgR3
     let m := mBlock cfgR3 n
     let w : Fin n → ℤ := fun i => (c i.val : ℤ)
     let bp := bpOf n m w
@@ -3065,13 +3041,12 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       ArrL aL5Fnd res.1 τ ∧ τ.reg l5Fnd = res.1.length ∧ τ.reg l5Tot = res.2 ∧
       res.1.length ≤ cap ∧
       (∀ cw ∈ res.1, ClWordValid n m LA LB cw) ∧
-      res.1.toFinset.image (decodeClWord n m blkM LA LB) = l5EvalR3 rc n blkM W Tgt P cap c LA LB draw.1 ∧
+      res.1.toFinset.image (decodeClWord n m blkM LA LB) = l5EvalR3 n blkM W Tgt P cap c LA LB draw.1 ∧
       (∀ y, y ∉ wr l5StageC → τ.reg y = σ.reg y) ∧
       (∀ arr, arr ∈ [aL5W, aL5Bin, aL5SumA, aL5SumB] → τ.arr arr = σ.arr arr) := by
   intro cfg m w bp blkM NM draw res
   change 2 ^ (n + m + 4) < 2 ^ E.w at h2n
   change logExt = m + (n - 3 * m) + 1 at hLogExt_eq
-  change regThresh n rc.dHiNum < NM at hNM_lo
   change LA.length ≤ 2 ^ m at hLA_le
   change LB.length ≤ 2 ^ m at hLB_le
   change ∀ x : ℕ, x ∈ LA ↔ (x : ℤ) ∈ sumSet w bp.A at hLA_mem
@@ -3083,27 +3058,19 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5PowM = 2 ^ m at rPowM
   change σ.reg l5PowF = 2 ^ (n - 3 * m) at rPowF
   change ∀ i ≤ m, ∀ j ≤ m, σ.arr aL5Bin (i * (m + 1) + j) = i.choose j at hBin
-  have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32907 * n / 100000 := rfl
+  have hm_eq : m = n / 3 := by unfold m mBlock cfgR3; dsimp only; simp
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 w
   have hP2 : 2 ≤ P := le_trans ((by norm_num : 2 = 2 ^ 1) ▸ Nat.pow_le_pow_right (by norm_num) (by unfold Liu5.L0R3; omega : 1 ≤ Liu5.L0R3 n)) hP_lo
   have hP0 : 0 < P := by omega
-  have hNM_gt : 2 ^ (m - 18 * n / 1000) < NM := by
-    have hd1 : rc.dHiNum * n ≤ 18000 * n := Nat.mul_le_mul_right n hs.hd_le
-    have hd2 : rc.dHiNum * n / 1000000 ≤ 18 * n / 1000 := by
-      have : rc.dHiNum * n / 1000000 ≤ 18000 * n / 1000000 := Nat.div_le_div_right hd1
-      omega
-    have hpow : 2 ^ (m - 18 * n / 1000) ≤ regThresh n rc.dHiNum :=
-      Nat.pow_le_pow_right (by norm_num) (by show m - 18 * n / 1000 ≤ m - rc.dHiNum * n / 1000000; omega)
-    exact lt_of_le_of_lt hpow hNM_lo
+  have hNM_gt : 2 ^ (m - 18 * n / 1000) < NM := hNM_lo
   have hNM_pos : 0 < NM := lt_of_le_of_lt (Nat.zero_le (2 ^ (m - 18 * n / 1000))) hNM_gt
   have hNM_le : NM ≤ 2 ^ m := by
     calc (sumSet w bp.M).card ≤ bp.M.powerset.card := card_image_le
       _ = 2 ^ bp.M.card := card_powerset _
       _ = 2 ^ m := by rw [hbp.2.2.1]
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by norm_num) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by norm_num) (by omega : n - 2 * m ≤ 48235092 * n / 100000000)).trans hcap_ge
   have hmw : m < E.w := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp
     (lt_trans (Nat.pow_lt_pow_right (by norm_num) (by omega : m < n + m + 4)) h2n)
   have h2m_2w : 2 ^ m < 2 ^ E.w := lt_trans (Nat.pow_lt_pow_right (by decide) (by omega : m < n + m + 4)) h2n
@@ -3209,7 +3176,7 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       _ = ((m + 1) * (65 * (n + 1) ^ 2 * (1501 * (n + 1) ^ 2))) * (2 ^ (18 * n / 1000) * 2 ^ (n - 2 * m)) := by ring
       _ ≤ 2 ^ (n / 10) * (2 ^ (18 * n / 1000) * 2 ^ (n - 2 * m)) := Nat.mul_le_mul_right _ h1
       _ = 2 ^ (n / 10 + 18 * n / 1000 + (n - 2 * m)) := by rw [← pow_add, ← pow_add]; congr 1; omega
-      _ ≤ 2 ^ (4823592 * n / 10000000) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      _ ≤ 2 ^ (48235092 * n / 100000000) := Nat.pow_le_pow_right (by norm_num) (by omega)
       _ ≤ cap := hcap_ge
   -- Prefix setup of `l5StageC`: `l5Tot := 0; l5Fnd := 0; l5KMax := m + 1`
   set σ1 := σ.set l5Tot 0
@@ -3229,19 +3196,20 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   let drawPre : ℕ → List (ℕ × Option (Finset ℕ × ℕ × ℕ)) × ℕ := fun k =>
     runP (seqL (schedPre k) fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw σ.pos
   let stPre : ℕ → List ℕ × ℕ := fun k => l5EvalWordsR3 cfg n m blkM W Tgt P cap c LA LB (drawPre k).1
-  have hPreValid : ∀ k ≤ m + 1, l5DsValid rc n P (drawPre k).1 := fun k hk =>
-    l5_seqL_dsValid rc rfl ρw (schedPre k) σ.pos fun j hj => by
+  have hPreValid : ∀ k ≤ m + 1, l5DsValid n P (drawPre k).1 := fun k hk =>
+    l5_seqL_dsValid rfl ρw (schedPre k) σ.pos fun j hj => by
       simp only [schedPre, List.mem_flatMap, List.mem_range, layerSched] at hj
       obtain ⟨j', hj'lt, hjmem⟩ := hj
       split_ifs at hjmem with hactj
       · obtain ⟨_, rfl⟩ := List.mem_replicate.mp hjmem
-        change j ≤ m ∧ regThresh n rc.dHiNum ≤ (m + 1) * m.choose j
+        change j ≤ mBlockR4 n ∧ 2 ^ (mBlockR4 n - 18 * n / 1000) ≤ (mBlockR4 n + 1) * (mBlockR4 n).choose j
+        rw [show mBlockR4 n = m by unfold mBlockR4; dsimp only [m]; unfold mBlock cfgR3; dsimp only; simp]
         exact ⟨by clear * - hj'lt hk; omega, (lt_of_lt_of_le hNM_lo hactj).le⟩
       · simp at hjmem
   have hStPreProps : ∀ k ≤ m + 1,
       (stPre k).2 ≤ cap + 1 ∧ (stPre k).1.length ≤ (stPre k).2 ∧ (stPre k).1.length ≤ cap ∧
       (∀ cw ∈ (stPre k).1, ClWordValid n m LA LB cw) := fun k hk => by
-    have := l5_fold_props rc hrc (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+    have := l5_fold_props (Tgt := Tgt) (cap := cap) hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
       (drawPre k).1 ([], 0) (hPreValid k hk) (Nat.zero_le _) le_rfl (Nat.zero_le _) (fun _ h => absurd h List.not_mem_nil)
     exact ⟨this.1, this.2.1, this.2.2.1, this.2.2.2.2⟩
   have hDrawPre_succ : ∀ k,
@@ -3257,14 +3225,14 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     have hd := hDrawPre_succ k
     have hsp := hStPreProps k (by omega)
     have hval1 := hPreValid (k + 1) (by omega)
-    have hvalL : l5DsValid rc n P (runP (seqL (layerSched k) fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw (drawPre k).2).1 := by
+    have hvalL : l5DsValid n P (runP (seqL (layerSched k) fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw (drawPre k).2).1 := by
       intro p hp; apply hval1 p; rw [hd]; exact List.mem_append_right _ hp
     have hfold : stPre (k + 1) =
         (runP (seqL (layerSched k) fun j => l5DrawTrial P m (m1Layer cfg m j) (n ^ 2)) ρw (drawPre k).2).1.foldl
           (l5TrialStep cfg n m blkM W Tgt P cap c LA LB) (stPre k) := by
       simp only [stPre, l5EvalWordsR3, hd, List.foldl_append]
     rw [hfold]
-    exact (l5_fold_props rc hrc hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
+    exact (l5_fold_props hn hP_lo c LA LB hSumW hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
       _ _ hvalL hsp.1 hsp.2.1 hsp.2.2.1 hsp.2.2.2).2.2.2.1
   -- Outer loop invariant across `k = 0..m`
   let I : ℕ → St → Prop := fun k τ =>
@@ -3357,8 +3325,9 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
           by rw [hsp_eq]; simp [τ1, τ0, rFndτ], by rw [hsp_eq]; exact hArrFτ, haτ⟩
         have := cc_consts_le; simp only [ecost, layerCost]; omega
       · -- Active layer `k`: `NM ≤ (m + 1) * m.choose k`
-        have hactk : activeLayerReg rc n k := by
-          change k ≤ m ∧ regThresh n rc.dHiNum ≤ (m + 1) * m.choose k
+        have hactk : activeLayerR5 n k := by
+          have heq : mBlockR4 n = m := by rw [hm_eq]; rfl
+          unfold activeLayerR5; dsimp only; rw [heq]
           exact ⟨by omega, by omega⟩
         have hLS_eq : layerSched k = List.replicate (trialsLayer n m k NM) k := by
           simp [layerSched, show NM ≤ (m + 1) * m.choose k by omega]
@@ -3367,11 +3336,11 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
           have h1 : (m + 1) * (m + 1) ≤ (n + 1) * (n + 1) := Nat.mul_le_mul (by omega) (by omega)
           exact le_trans (Nat.mul_le_mul_left _ (by omega : (m + 1) * (m + 1) + 1 ≤ 4 * cap + 4)) hE_cap
         obtain ⟨τ2, cLP, dLP, hcLP, rm1_2, rm2_2, rj1_2, rj2_2, re1_2, re2_2, _, rLen_2, rRk_2, hfrLP, haLP, hpLP⟩ :=
-          l5LayerParamsC_den (E := E) rc hrc n P NM k τ1 hn hA hw hactk hP_lo hPw hNM_pos hNM_le h2n hAbin_k
+          l5LayerParamsC_den (E := E) n P NM k τ1 hn hA hw hactk hP_lo hPw hNM_pos hNM_le h2n hAbin_k
             ((h1p l5N (by decide)).trans rN) ((h1p l5m (by decide)).trans rm)
             ((h1p l5f (by decide)).trans rf) ((h1p l5P (by decide)).trans rP)
             ((h1p l5NM (by decide)).trans rNM) (by simp [τ1, τ0])
-            ((h1p l5RhoN (by decide)).trans rRho) ((h1p l5B0N (by decide)).trans rB0) hBin0
+            hBin0
         set Rk := trialsLayer n m k NM
         have hRk_w : Rk < 2 ^ E.w := by
           have h1 := hRk_ub k (by clear * - hkm; omega)
@@ -3384,9 +3353,12 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
         have h2p : ∀ r ∈ l5PersRegs, τ2.reg r = σ.reg r := fun r hr => by
           rw [hfrLP r (l5LP_pres r (List.mem_append_left _ hr)), h1p r hr]
         have hsp_k := hStPreProps k (by clear * - hkm; omega)
-        have hhm1_le : m1Layer cfg m k ≤ m := (activeLayerReg_params rc hrc n k hn hactk).1
+        have hhm1_le : m1Layer cfg m k ≤ m := by
+          have h := (activeLayerR5_params n k hn hactk).1
+          have heq : mBlockR4 n = m := by rw [hm_eq]; rfl
+          rwa [heq] at h
         obtain ⟨τ3, cTr, dTr, hcTr, hp3, rTot3, rFnd3, hArrF3, ha3⟩ :=
-          l5LayerTrialsC_den (E := E) rc hrc ρw hρ n W Tgt P LcP cap logCap logExt k Rk (drawPre k).2 c LA LB (stPre k) τ2
+          l5LayerTrialsC_den (E := E) ρw hρ n W Tgt P LcP cap logCap logExt k Rk (drawPre k).2 c LA LB (stPre k) τ2
             hn hA hw hactk hP_lo hP2 hPP hP_ks_cap h2n hE_cap hcap_ge hcap_w hmw hn2_2w (by clear * - hLcP_le hn_2w; omega) hbL hbw hρw
             hLogCap_w hCapLog hLogExt_eq hRk_w (hDraw_le_base _ hhm1_le)
             hSumW hLA_pos hLB_pos hLA_nd hLB_nd hLA_le hLB_le hLA_mem hLB_mem
@@ -3440,9 +3412,9 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   have hSt_end : stPre (m + 1) = res := by simp only [stPre, hDraw_end, res]
   have hEndProps := hStPreProps (m + 1) le_rfl
   rw [hSt_end] at hEndProps
-  have hEval_eq : res.1.toFinset.image (decodeClWord n m blkM LA LB) = l5EvalR3 rc n blkM W Tgt P cap c LA LB draw.1 := by
+  have hEval_eq : res.1.toFinset.image (decodeClWord n m blkM LA LB) = l5EvalR3 n blkM W Tgt P cap c LA LB draw.1 := by
     unfold l5EvalR3; dsimp only
-    rw [if_pos (runP_seqL_l5ScheduleR3_valid rc hP2 hNM_lo ρw σ.pos)]
+    rw [if_pos (runP_seqL_l5ScheduleR3_valid hP2 hNM_lo ρw σ.pos)]
   -- Telescope outer layer loop cost!
   have hOuterSum : ∑ k ∈ range (m + 1), (layerCost k + 3) ≤
       (350 * logCap + 291) * (cap + 1) + 610 * (m + 1) := by

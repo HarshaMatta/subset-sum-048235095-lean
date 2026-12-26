@@ -9,9 +9,9 @@ Runs once on the original input weights `a` (in `arr 2200`) and target `t` (in `
 immediately after `l5IniC`, BEFORE `vecCode` and `primeC`.
 
 1. Computes sorted deduplicated `S₀ = Σ_a(B₀)` and `S₂ = Σ_a(B₂)` via `l5BlkSumC` (`HL/Liu5Dict.lean`),
-   where `B₀ = [0, m)`, `B₂ = [2m, 3m)`, `m = mBlock cfgR3 n = 32907*n/100000`.
+   where `B₀ = [0, m)`, `B₂ = [2m, 3m)`, `m = mBlock cfgR3 n = n / 3`.
 2. Compares `|S₀|, |S₂|` against `l5CapMitm n = 2^(m - 18*n/1000)` (in `reg 1907`):
-   - **Case 2 (`capM < |S₀| ∨ capM < |S₂|`)**: Exits cleanly (`.ok τ`) in `O(n · 2^{0.32907 n})`
+   - **Case 2 (`capM < |S₀| ∨ capM < |S₂|`)**: Exits cleanly (`.ok τ`) in `O(n · 2^{n/3})`
      preserving all init registers/arrays and `τ.pos = σ.pos`. By `sumSet_cOf_card_ge`, EVERY
      tie-broken instance `cOf Nv a u` satisfies `l5CapMitm n < |sumSet (cOf Nv a u) bp.M|`,
      directly discharging `hNM` in `l5Stage_err_R3` with zero probabilistic error!
@@ -456,7 +456,7 @@ private theorem l5MitmCheckC_den (n : ℕ) (a : ℕ → ℕ) (σ : St)
       (∀ ar, ar ≠ aL5W → ar ≠ aL5Tmp → ar ≠ aL5B0 → ar ≠ aL5B2 → τ.arr ar = σ.arr ar) ∧
       τ.pos = σ.pos := by
   set m := mBlock cfgR3 n
-  have hm3 : 3 * m ≤ n := by show 3 * (32907 * n / 100000) ≤ n; omega
+  have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3; dsimp only; omega
   have h1w : 1 < 2 ^ E.w := lt_of_lt_of_le (by norm_num) (Nat.pow_le_pow_right (by norm_num) hw)
   have h2m_lt : 2 ^ m < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) hmw
   have hmlt : m < 2 ^ E.w := by omega
@@ -1088,7 +1088,7 @@ private theorem l5MitmSolveC_den (n t : ℕ) (a : ℕ → ℕ) (L0 L2 : List ℕ
   set k2b := (n - 2 * m) / 2 + 2
   set capM := l5CapMitm n
   set M := capM * 2 ^ k2b
-  have hm3 : 3 * m ≤ n := by show 3 * (32907 * n / 100000) ≤ n; omega
+  have hm3 : 3 * m ≤ n := by unfold m mBlock cfgR3; dsimp only; omega
   have hmf : 3 * m + f = n := by omega
   have hk1_le : k1 ≤ k2b := by omega
   have hk2_le : k2 ≤ k2b := by omega
@@ -1100,7 +1100,7 @@ private theorem l5MitmSolveC_den (n t : ℕ) (a : ℕ → ℕ) (L0 L2 : List ℕ
   have hM_lt_2n : M < 2 ^ n := by
     have h1 : m - 18 * n / 1000 + k2b < n := by
       show mBlock cfgR3 n - 18 * n / 1000 + ((n - 2 * mBlock cfgR3 n) / 2 + 2) < n
-      unfold mBlock cfgR3 cfgOfReg; dsimp only; omega
+      unfold mBlock cfgR3; dsimp only; omega
     calc M = 2 ^ (m - 18 * n / 1000) * 2 ^ k2b := rfl
       _ = 2 ^ (m - 18 * n / 1000 + k2b) := (pow_add 2 _ _).symm
       _ < 2 ^ n := Nat.pow_lt_pow_right (by norm_num) h1
@@ -1358,7 +1358,7 @@ theorem l5MitmC_den (n t : ℕ) (a : ℕ → ℕ) (σ : St)
           l5CapMitm n < (sumSet (cOf Nv aZ u) (bpOf n (mBlock cfgR3 n) (cOf Nv aZ u)).M).card)) := by
   set aZ : Fin n → ℤ := fun i => (a i.val : ℤ)
   set m := mBlock cfgR3 n
-  have hmw : m < E.w := by unfold m mBlock cfgR3 cfgOfReg; dsimp only; omega
+  have hmw : m < E.w := by unfold m mBlock cfgR3; dsimp only; omega
   obtain ⟨τ1, c1, d1, hc1, ⟨L0, L2, hA0, rN0, hP0, hM0, hA2, rN2, hP2, hM2⟩, hfr1, har1, hp1⟩ :=
     l5MitmCheckC_den (E := E) n a σ hA hw (by omega) hnw hmw hSumW hAn hA2m rN rm ha
   have hL0_eq : L0.length = (sumSet aZ (blockFin n m 0)).card :=
@@ -1366,7 +1366,7 @@ theorem l5MitmC_den (n t : ℕ) (a : ℕ → ℕ) (σ : St)
   have hL2_eq : L2.length = (sumSet aZ (blockFin n m 2)).card :=
     list_len_eq_sumSet_card a (blockFin n m 2) L2 hP2 hM2
   have hcap_lt : l5CapMitm n < 2 ^ E.w :=
-    Nat.pow_lt_pow_right (by norm_num) (by unfold mBlock cfgR3 cfgOfReg; dsimp only; omega)
+    Nat.pow_lt_pow_right (by norm_num) (by unfold mBlock cfgR3; dsimp only; omega)
   have hL0_lt : L0.length < 2 ^ E.w := by
     rw [hL0_eq]
     have hle : (sumSet aZ (blockFin n m 0)).card ≤ 2 ^ (blockFin n m 0).card := by
