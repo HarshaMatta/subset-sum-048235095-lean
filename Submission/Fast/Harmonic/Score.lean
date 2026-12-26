@@ -308,8 +308,8 @@ theorem tail_rHs_le (n : ℕ) :
 /-- Eventually `2 * ∑' j, |rHs (n + j + 1)| ≤ epsR n` (`O(n^{-0.1615}) ≤ 1/(2 n^{0.01})`). -/
 theorem tail_rHs_le_epsR_eventually :
     ∀ᶠ n in atTop, 2 * ∑' j : ℕ, |rHs (n + j + 1)| ≤ epsR n := by
-  have htend : Tendsto (fun n : ℕ => 18 * (n : ℝ) ^ (-(303 / 2000 : ℝ))) atTop (𝓝 0) := by
-    have h := tendsto_rpow_neg_atTop (show (0 : ℝ) < 303 / 2000 by norm_num)
+  have htend : Tendsto (fun n : ℕ => 18 * (n : ℝ) ^ (-(3029 / 20000 : ℝ))) atTop (𝓝 0) := by
+    have h := tendsto_rpow_neg_atTop (show (0 : ℝ) < 3029 / 20000 by norm_num)
     simpa using (h.comp tendsto_natCast_atTop_atTop).const_mul 18
   filter_upwards [eventually_ge_atTop 1, (tendsto_order.mp htend).2 1 (by norm_num)] with n hn hlt
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
@@ -318,16 +318,16 @@ theorem tail_rHs_le_epsR_eventually :
   have heps : 1 / (2 * (n : ℝ) ^ (1 / 100 : ℝ)) ≤ epsR n := by
     unfold epsR
     exact one_div_le_one_div_of_le (by exact_mod_cast epsDen_pos n) (epsDen_le_two_mul_rpow hn)
-  have hpow_eq : (n : ℝ) ^ (-(αR3 / 2)) * (2 * (n : ℝ) ^ (1 / 100 : ℝ)) = 2 * (n : ℝ) ^ (-(303 / 2000 : ℝ)) := by
+  have hpow_eq : (n : ℝ) ^ (-(αR3 / 2)) * (2 * (n : ℝ) ^ (1 / 100 : ℝ)) = 2 * (n : ℝ) ^ (-(3029 / 20000 : ℝ)) := by
     rw [mul_left_comm, ← Real.rpow_add hnR]; congr 2; unfold αR3; norm_num
   have hprod : 9 * ((n : ℝ) + 1) ^ (-(αR3 / 2)) ≤ 1 / (2 * (n : ℝ) ^ (1 / 100 : ℝ)) := by
     rw [le_div_iff₀ (by positivity)]
     calc 9 * ((n : ℝ) + 1) ^ (-(αR3 / 2)) * (2 * (n : ℝ) ^ (1 / 100 : ℝ))
         ≤ 9 * (n : ℝ) ^ (-(αR3 / 2)) * (2 * (n : ℝ) ^ (1 / 100 : ℝ)) :=
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h1 (by norm_num)) (by positivity)
-      _ = 18 * (n : ℝ) ^ (-(303 / 2000 : ℝ)) := by
+      _ = 18 * (n : ℝ) ^ (-(3029 / 20000 : ℝ)) := by
           calc _ = 9 * ((n : ℝ) ^ (-(αR3 / 2)) * (2 * (n : ℝ) ^ (1 / 100 : ℝ))) := by ring
-            _ = 9 * (2 * (n : ℝ) ^ (-(303 / 2000 : ℝ))) := by rw [hpow_eq]
+            _ = 9 * (2 * (n : ℝ) ^ (-(3029 / 20000 : ℝ))) := by rw [hpow_eq]
             _ = _ := by ring
       _ ≤ 1 := hlt.le
   exact (tail_rHs_le n).trans (hprod.trans heps)

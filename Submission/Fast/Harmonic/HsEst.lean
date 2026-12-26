@@ -245,7 +245,7 @@ noncomputable def hsEstProg {w n : ℕ} (P t : ℕ) (wt : Fin n → ℕ) :
                 ret (some (φ, ((2 : ℝ) ^ n : ℂ) * toC (n + 20) A_out))
 
 /-- Exponentially small single-target error bound for `hsEstProg`. -/
-noncomputable def U_hs (n : ℕ) : ℝ := (2 : ℝ) ^ (-(5 / 1000000000 : ℝ) * (n : ℝ))
+noncomputable def U_hs (n : ℕ) : ℝ := (2 : ℝ) ^ (-(1 / 10000000000 : ℝ) * (n : ℝ))
 
 /-! ## 2. Exact Expectations (`drawPhiQ`, `pickSub`, `drawHarmTerm`, Fubini) & Sketch Laws -/
 
@@ -1571,7 +1571,7 @@ theorem hsRecover_miss_eventually :
           (∀ j ∈ Icc 1 (DClass n P), ∀ s ≤ sMaxR3 n,
             ∑ l ∈ range (KClass n P j),
               ‖scaledSketch n P a b s (skAll.getD s (0, [])).2 l‖ ^ 2 ≤
-              3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s) →
+              3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s) →
           let cls (k : ZMod P) : ℕ := classIdx (DClass n P) (ZpowF (F_hs n) n) (fNormF n (F_hs n) (F_hs n) P wt k.val φ, 0)
           E (iidDraws (w := w) (TRecR3 n) (drawBucketTrial n P))
             (fun trials =>
@@ -1585,23 +1585,26 @@ theorem hsRecover_miss_eventually :
       vLoR3 < vFun n ∧
       (1 / 2 : ℝ) ^ (KaR3 n) ≤ 1 / 16 ∧
       (∀ s ≤ sMaxR3 n, RsNat n s ≤ 2 ^ (48 * n / 100)) ∧
-      (12 : ℝ) * (2 : ℝ) ^ (-(12 / 1000000000 : ℝ) * (n : ℝ)) ≤
+      (12 : ℝ) * (2 : ℝ) ^ (-(3 / 10000000000 : ℝ) * (n : ℝ)) ≤
         (19 / 1600 : ℝ) ^ 2 / (4 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((n + 5 : ℕ) : ℝ)) ∧
       (1200 : ℝ) ≤ ((n : ℝ) ^ 30) / (4 * ((n + 1 : ℕ) : ℝ)) := by
-    have ht : Tendsto (fun n : ℕ => ((n + 5 : ℕ) : ℝ) ^ 3 / (2 : ℝ) ^ ((12 / 1000000000 : ℝ) * (n : ℝ))) atTop (𝓝 0) := by
-      have hr : (1 : ℝ) < (2 : ℝ) ^ (12 / 1000000000 : ℝ) := Real.one_lt_rpow (by norm_num) (by norm_num)
+    have ht : Tendsto (fun n : ℕ => ((n + 5 : ℕ) : ℝ) ^ 3 / (2 : ℝ) ^ ((3 / 10000000000 : ℝ) * (n : ℝ))) atTop (𝓝 0) := by
+      have hc : (0 : ℝ) < 3 / 10000000000 := by norm_num
+      set c : ℝ := 3 / 10000000000
+      have hr : (1 : ℝ) < (2 : ℝ) ^ c := Real.one_lt_rpow (by norm_num) hc
       have hpow := tendsto_pow_const_div_const_pow_of_one_lt 3 hr
-      refine squeeze_zero' (Eventually.of_forall fun _ => by positivity) ?_ (by simpa using hpow.const_mul 216)
+      have hpos_r : (0 : ℝ) ≤ (2 : ℝ) ^ c := Real.rpow_nonneg (by norm_num) _
+      refine squeeze_zero' (Eventually.of_forall fun _ => div_nonneg (pow_nonneg (Nat.cast_nonneg _) _) (Real.rpow_nonneg (by norm_num) _)) ?_ (by simpa using hpow.const_mul 216)
       filter_upwards [eventually_ge_atTop 1] with n hn
       have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
       have hnum : ((n + 5 : ℕ) : ℝ) ^ 3 ≤ 216 * (n : ℝ) ^ 3 := by
         have : ((n + 5 : ℕ) : ℝ) ≤ 6 * (n : ℝ) := by push_cast; linarith only [hn1]
-        have := pow_le_pow_left₀ (by positivity) this 3
+        have := pow_le_pow_left₀ (Nat.cast_nonneg _) this 3
         linarith only [this, show (6 * (n : ℝ)) ^ 3 = 216 * (n : ℝ) ^ 3 by ring]
-      have hden : ((2 : ℝ) ^ (12 / 1000000000 : ℝ)) ^ n = (2 : ℝ) ^ ((12 / 1000000000 : ℝ) * (n : ℝ)) := by
-        rw [← Real.rpow_natCast ((2 : ℝ) ^ _), ← Real.rpow_mul (by norm_num)]
-      rw [← hden]; calc _ ≤ 216 * (n : ℝ) ^ 3 / _ := div_le_div_of_nonneg_right hnum (by positivity)
-        _ = 216 * ((n : ℝ) ^ 3 / _) := by ring
+      have hden : ((2 : ℝ) ^ c) ^ n = (2 : ℝ) ^ (c * (n : ℝ)) := by
+        rw [← Real.rpow_natCast ((2 : ℝ) ^ c), ← Real.rpow_mul (by norm_num)]
+      rw [← hden]; calc _ ≤ 216 * (n : ℝ) ^ 3 / _ := div_le_div_of_nonneg_right hnum (pow_nonneg hpos_r n)
+        _ = 216 * ((n : ℝ) ^ 3 / _) := mul_div_assoc _ _ _
     filter_upwards [eventually_ge_atTop 1000, vFun_bounds_eventually, sketch_sparse_eventually,
       (tendsto_order.mp ht).2 ((19 / 1600 : ℝ) ^ 2 / 48) (by positivity)] with n hn ⟨hvLo, _⟩ hsp hlt
     have hRs_bd : ∀ s ≤ sMaxR3 n, RsNat n s ≤ 2 ^ (48 * n / 100) := by
@@ -1624,16 +1627,16 @@ theorem hsRecover_miss_eventually :
       calc (1 / 2 : ℝ) ^ (KaR3 n) ≤ (1 / 2 : ℝ) ^ 4 :=
             pow_le_pow_of_le_one (by norm_num) (by norm_num) (by unfold KaR3; nlinarith)
         _ = 1 / 16 := by norm_num
-    have hcal_ineq : (12 : ℝ) * (2 : ℝ) ^ (-(12 / 1000000000 : ℝ) * (n : ℝ)) ≤
+    have hcal_ineq : (12 : ℝ) * (2 : ℝ) ^ (-(3 / 10000000000 : ℝ) * (n : ℝ)) ≤
         (19 / 1600 : ℝ) ^ 2 / (4 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((n + 5 : ℕ) : ℝ)) := by
       have h1 : ((n + 1 : ℕ) : ℝ) ^ 2 * ((n + 5 : ℕ) : ℝ) ≤ ((n + 5 : ℕ) : ℝ) ^ 3 := by
         have hle : ((n + 1 : ℕ) : ℝ) ≤ ((n + 5 : ℕ) : ℝ) := by exact_mod_cast (show n + 1 ≤ n + 5 by omega)
         have hsq := pow_le_pow_left₀ (by positivity) hle 2
         nlinarith only [hsq, show (0 : ℝ) ≤ ((n + 5 : ℕ) : ℝ) by positivity]
-      have h2 := (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ ((12 / 1000000000 : ℝ) * (n : ℝ)))).mp hlt
-      rw [show -(12 / 1000000000 : ℝ) * (n : ℝ) = -((12 / 1000000000 : ℝ) * (n : ℝ)) by ring,
+      have h2 := (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ ((3 / 10000000000 : ℝ) * (n : ℝ)))).mp hlt
+      rw [show -(3 / 10000000000 : ℝ) * (n : ℝ) = -((3 / 10000000000 : ℝ) * (n : ℝ)) by ring,
         Real.rpow_neg (by norm_num), ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith only [h1, h2, show (0 : ℝ) < (2 : ℝ) ^ ((12 / 1000000000 : ℝ) * (n : ℝ)) by positivity]
+      nlinarith only [h1, h2, show (0 : ℝ) < (2 : ℝ) ^ ((3 / 10000000000 : ℝ) * (n : ℝ)) by positivity]
     have h1200 : (1200 : ℝ) ≤ ((n : ℝ) ^ 30) / (4 * ((n + 1 : ℕ) : ℝ)) := by
       rw [le_div_iff₀ (by positivity)]
       have hn1000 : (1000 : ℝ) ≤ n := by exact_mod_cast hn
@@ -1921,7 +1924,7 @@ theorem hsRecover_miss_eventually :
         rw [avg_add', avg_const' _ hne_m]
         refine add_le_add ?_ le_rfl
         -- Apply `bucket_good_prob_ge` with `B' = (19 / 20) * Bsj` and `Etot = 3 * 2^(5e-9 n) * K_j * VsFun n s`!
-        set Etot : ℝ := 3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s
+        set Etot : ℝ := 3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s
         have hcal_j : ((primeSet (LmR3 n) (kmR3 n)).card : ℝ)⁻¹ * Etot ≤
             (((19 / 20 : ℝ) * Bsj) / 20) ^ 2 / (4 * ((RPhR3 P + 1 : ℕ) : ℝ)) := by
           have hcard := card_primeSet (LmR3 n) (kmR3 n) (by omega) hkm_cond
@@ -1930,21 +1933,21 @@ theorem hsRecover_miss_eventually :
             have h4 : (4 : ℝ) ≤ (2 : ℝ) ^ LmR3 n := by
               have : 2 ^ 2 ≤ 2 ^ LmR3 n := Nat.pow_le_pow_right (by norm_num) hLm2; exact_mod_cast this
             linarith only [h1, h4]
-          have hW_rat : (WBase n : ℝ) / ((2 : ℝ) ^ LmR3 n / 2) ≤ 4 * (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ)) := by
+          have hW_rat : (WBase n : ℝ) / ((2 : ℝ) ^ LmR3 n / 2) ≤ 4 * (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ)) := by
             unfold WBase LmR3
             rw [Nat.cast_pow, Nat.cast_ofNat, ← Real.rpow_natCast, ← Real.rpow_natCast,
               div_div_eq_mul_div, mul_comm _ (2 : ℝ), mul_div_assoc, ← Real.rpow_sub (by norm_num)]
-            have h4 : (2 : ℝ) * (2 : ℝ) ^ (((48235092 * n / 100000000 : ℕ) : ℝ) - ((48235094 * n / 100000000 : ℕ) : ℝ)) ≤
-                4 * (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ)) := by
-              have hdm1 : 100000000 * ((48235092 * n / 100000000 : ℕ) : ℝ) + ((48235092 * n % 100000000 : ℕ) : ℝ) =
-                  48235092 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (48235092 * n) 100000000
-              have hdm2 : 100000000 * ((48235094 * n / 100000000 : ℕ) : ℝ) + ((48235094 * n % 100000000 : ℕ) : ℝ) =
-                  48235094 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (48235094 * n) 100000000
-              have hm1 : 0 ≤ ((48235092 * n % 100000000 : ℕ) : ℝ) := Nat.cast_nonneg _
-              have hm2 : ((48235094 * n % 100000000 : ℕ) : ℝ) < 100000000 := by
-                exact_mod_cast Nat.mod_lt (48235094 * n) (by norm_num : 0 < 100000000)
-              have hexp : ((48235092 * n / 100000000 : ℕ) : ℝ) - ((48235094 * n / 100000000 : ℕ) : ℝ) ≤
-                  -(2 / 100000000 : ℝ) * (n : ℝ) + 1 := by linarith only [hdm1, hdm2, hm1, hm2]
+            have h4 : (2 : ℝ) * (2 : ℝ) ^ (((482350889 * n / 1000000000 : ℕ) : ℝ) - ((4823508895 * n / 10000000000 : ℕ) : ℝ)) ≤
+                4 * (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ)) := by
+              have hdm1 : 1000000000 * ((482350889 * n / 1000000000 : ℕ) : ℝ) + ((482350889 * n % 1000000000 : ℕ) : ℝ) =
+                  482350889 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (482350889 * n) 1000000000
+              have hdm2 : 10000000000 * ((4823508895 * n / 10000000000 : ℕ) : ℝ) + ((4823508895 * n % 10000000000 : ℕ) : ℝ) =
+                  4823508895 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (4823508895 * n) 10000000000
+              have hm1 : 0 ≤ ((482350889 * n % 1000000000 : ℕ) : ℝ) := Nat.cast_nonneg _
+              have hm2 : ((4823508895 * n % 10000000000 : ℕ) : ℝ) < 10000000000 := by
+                exact_mod_cast Nat.mod_lt (4823508895 * n) (by norm_num : 0 < 10000000000)
+              have hexp : ((482350889 * n / 1000000000 : ℕ) : ℝ) - ((4823508895 * n / 10000000000 : ℕ) : ℝ) ≤
+                  -(5 / 10000000000 : ℝ) * (n : ℝ) + 1 := by linarith only [hdm1, hdm2, hm1, hm2]
               have hpow := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hexp
               rw [Real.rpow_add (by norm_num), Real.rpow_one] at hpow
               linarith only [hpow]
@@ -1952,24 +1955,24 @@ theorem hsRecover_miss_eventually :
           have hKj_le : (KClass n P j : ℝ) ≤ (WBase n : ℝ) * (2 : ℝ) ^ j := by
             unfold KClass; exact_mod_cast min_le_right P (WBase n * 2 ^ j)
           have hLHS : ((primeSet (LmR3 n) (kmR3 n)).card : ℝ)⁻¹ * Etot ≤
-              12 * (2 : ℝ) ^ (-(12 / 1000000000 : ℝ) * (n : ℝ)) * ((2 : ℝ) ^ j * VsFun n s) := by
+              12 * (2 : ℝ) ^ (-(3 / 10000000000 : ℝ) * (n : ℝ)) * ((2 : ℝ) ^ j * VsFun n s) := by
             dsimp only [Etot]
             rw [← div_eq_inv_mul]
-            calc (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s) /
+            calc (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s) /
                   ((primeSet (LmR3 n) (kmR3 n)).card : ℝ)
-                ≤ (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * ((WBase n : ℝ) * (2 : ℝ) ^ j) * VsFun n s) /
+                ≤ (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * ((WBase n : ℝ) * (2 : ℝ) ^ j) * VsFun n s) /
                     ((2 : ℝ) ^ LmR3 n / 2) :=
                   div_le_div₀ (by positivity)
                     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hKj_le (by positivity)) hVs_pos.le)
                     (by positivity) hcard_half
-              _ = 3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * ((WBase n : ℝ) / ((2 : ℝ) ^ LmR3 n / 2)) *
+              _ = 3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * ((WBase n : ℝ) / ((2 : ℝ) ^ LmR3 n / 2)) *
                     ((2 : ℝ) ^ j * VsFun n s) := by ring
-              _ ≤ 3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (4 * (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ))) *
+              _ ≤ 3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (4 * (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ))) *
                     ((2 : ℝ) ^ j * VsFun n s) :=
                   mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hW_rat (by positivity)) (by positivity)
-              _ = 12 * ((2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ))) *
+              _ = 12 * ((2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ))) *
                     ((2 : ℝ) ^ j * VsFun n s) := by ring
-              _ = 12 * (2 : ℝ) ^ (-(12 / 1000000000 : ℝ) * (n : ℝ)) * ((2 : ℝ) ^ j * VsFun n s) := by
+              _ = 12 * (2 : ℝ) ^ (-(3 / 10000000000 : ℝ) * (n : ℝ)) * ((2 : ℝ) ^ j * VsFun n s) := by
                   rw [← Real.rpow_add (by norm_num)]; congr 3; ring
           have hRHS : (19 / 1600 : ℝ) ^ 2 / (4 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((n + 5 : ℕ) : ℝ)) * ((2 : ℝ) ^ j * VsFun n s) ≤
               (((19 / 20 : ℝ) * Bsj) / 20) ^ 2 / (4 * ((RPhR3 P + 1 : ℕ) : ℝ)) := by
@@ -2033,32 +2036,35 @@ theorem hsEstProg_err :
       1000 ≤ n ∧
       64 * n ^ 2 ≤ 2 ^ F_hs n ∧
       2 * ((1 / 2 : ℝ) ^ (KaR3 n)) +
-      64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) +
+      64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) +
       ((n : ℝ) + 1) * (2 : ℝ) ^ n * (4 * Real.exp (-((n : ℝ) ^ 18) / 128)) +
-      ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) +
+      ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) +
       (2 : ℝ) ^ n * (1 / 2 : ℝ) ^ (TRecR3 n) ≤ U_hs n := by
-    have ht : Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ 3 / (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ))) atTop (𝓝 0) := by
-      have hr : (1 : ℝ) < (2 : ℝ) ^ (2 / 1000000000 : ℝ) := Real.one_lt_rpow (by norm_num) (by norm_num)
+    have ht : Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ 3 / (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ))) atTop (𝓝 0) := by
+      have hc : (0 : ℝ) < 1 / 10000000000 := by norm_num
+      set c : ℝ := 1 / 10000000000
+      have hr : (1 : ℝ) < (2 : ℝ) ^ c := Real.one_lt_rpow (by norm_num) hc
       have hpow := tendsto_pow_const_div_const_pow_of_one_lt 3 hr
-      refine squeeze_zero' (Eventually.of_forall fun _ => by positivity) ?_ (by simpa using hpow.const_mul 8)
+      have hpos_r : (0 : ℝ) ≤ (2 : ℝ) ^ c := Real.rpow_nonneg (by norm_num) _
+      refine squeeze_zero' (Eventually.of_forall fun _ => div_nonneg (pow_nonneg (by positivity) _) (Real.rpow_nonneg (by norm_num) _)) ?_ (by simpa using hpow.const_mul 8)
       filter_upwards [eventually_ge_atTop 1] with n hn
       have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
       have hnum : ((n : ℝ) + 1) ^ 3 ≤ 8 * (n : ℝ) ^ 3 := by
         have := pow_le_pow_left₀ (by positivity) (show (n : ℝ) + 1 ≤ 2 * (n : ℝ) by linarith only [hn1]) 3
         linarith only [this, show (2 * (n : ℝ)) ^ 3 = 8 * (n : ℝ) ^ 3 by ring]
-      have hden : ((2 : ℝ) ^ (2 / 1000000000 : ℝ)) ^ n = (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) := by
-        rw [← Real.rpow_natCast ((2 : ℝ) ^ _), ← Real.rpow_mul (by norm_num)]
-      rw [← hden]; calc _ ≤ 8 * (n : ℝ) ^ 3 / _ := div_le_div_of_nonneg_right hnum (by positivity)
-        _ = 8 * ((n : ℝ) ^ 3 / _) := by ring
+      have hden : ((2 : ℝ) ^ c) ^ n = (2 : ℝ) ^ (c * (n : ℝ)) := by
+        rw [← Real.rpow_natCast ((2 : ℝ) ^ c), ← Real.rpow_mul (by norm_num)]
+      rw [← hden]; calc _ ≤ 8 * (n : ℝ) ^ 3 / _ := div_le_div_of_nonneg_right hnum (pow_nonneg hpos_r n)
+        _ = 8 * ((n : ℝ) ^ 3 / _) := mul_div_assoc _ _ _
     filter_upwards [eventually_ge_atTop 1000, (tendsto_order.mp ht).2 (1 / 1000) (by norm_num)] with n hn hlt
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
     have h1n : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith only [hn1]
-    have hpoly : 1000 * ((n : ℝ) + 1) ^ 3 ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) := by
-      have h1 := (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)))).mp hlt
+    have hpoly : 1000 * ((n : ℝ) + 1) ^ 3 ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) := by
+      have h1 := (div_lt_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)))).mp hlt
       linarith only [h1]
     have h64 : 64 * n ^ 2 ≤ 2 ^ F_hs n := by
       have h1 : (64 : ℝ) * (n : ℝ) ^ 2 ≤ 1000 * ((n : ℝ) + 1) ^ 3 := by nlinarith only [hn1]
-      have h2 : (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) ≤ (2 : ℝ) ^ F_hs n := by
+      have h2 : (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) ≤ (2 : ℝ) ^ F_hs n := by
         rw [← Real.rpow_natCast]
         refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
         have hF : (n : ℝ) ≤ F_hs n := by exact_mod_cast (show n ≤ F_hs n by unfold F_hs; omega)
@@ -2069,24 +2075,24 @@ theorem hsEstProg_err :
     have ht1 : 2 * (1 / 2 : ℝ) ^ (KaR3 n) ≤ (1 / 5 : ℝ) * U_hs n := by
       rw [one_div_pow, mul_one_div, ← Real.rpow_natCast (2 : ℝ)]
       unfold U_hs
-      rw [show (1 / 5 : ℝ) * (2 : ℝ) ^ (-(5 / 1000000000 : ℝ) * (n : ℝ)) =
-        (2 : ℝ) ^ (-(5 / 1000000000 : ℝ) * (n : ℝ)) / 5 by ring,
+      rw [show (1 / 5 : ℝ) * (2 : ℝ) ^ (-(1 / 10000000000 : ℝ) * (n : ℝ)) =
+        (2 : ℝ) ^ (-(1 / 10000000000 : ℝ) * (n : ℝ)) / 5 by ring,
         div_le_div_iff₀ (by positivity) (by norm_num)]
       calc 2 * 5 ≤ (2 : ℝ) ^ (4 : ℝ) := by norm_num
-        _ = (2 : ℝ) ^ (-(5 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((5 / 1000000000 : ℝ) * (n : ℝ) + 4) := by
+        _ = (2 : ℝ) ^ (-(1 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ) + 4) := by
             rw [← Real.rpow_add (by norm_num)]; congr 1; ring
-        _ ≤ (2 : ℝ) ^ (-(5 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (KaR3 n : ℝ) := by
+        _ ≤ (2 : ℝ) ^ (-(1 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (KaR3 n : ℝ) := by
             refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_) (by positivity)
             have hK : (n : ℝ) + 4 ≤ (KaR3 n : ℝ) := by exact_mod_cast (show n + 4 ≤ KaR3 n by unfold KaR3; nlinarith)
             linarith only [hK, hn1]
-    have ht2 : 64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) ≤ (1 / 5 : ℝ) * U_hs n := by
-      have h64_le : 5 * (64 * ((n : ℝ) + 1) ^ 3) ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) := by
+    have ht2 : 64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) ≤ (1 / 5 : ℝ) * U_hs n := by
+      have h64_le : 5 * (64 * ((n : ℝ) + 1) ^ 3) ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) := by
         linarith only [hpoly, show (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 3 by positivity]
-      have h1 : 5 * (64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ))) ≤ U_hs n := by
-        calc _ = (5 * (64 * ((n : ℝ) + 1) ^ 3)) * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) := by ring
-          _ ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) :=
+      have h1 : 5 * (64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ))) ≤ U_hs n := by
+        calc _ = (5 * (64 * ((n : ℝ) + 1) ^ 3)) * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) := by ring
+          _ ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) :=
               mul_le_mul_of_nonneg_right h64_le (by positivity)
-          _ = (2 : ℝ) ^ (((2 / 1000000000 : ℝ) * (n : ℝ)) + (-(15 / 1000000000 : ℝ) * (n : ℝ))) := (Real.rpow_add (by norm_num) _ _).symm
+          _ = (2 : ℝ) ^ (((1 / 10000000000 : ℝ) * (n : ℝ)) + (-(4 / 10000000000 : ℝ) * (n : ℝ))) := (Real.rpow_add (by norm_num) _ _).symm
           _ ≤ U_hs n := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [hn1])
       linarith only [h1]
     have ht3 : ((n : ℝ) + 1) * (2 : ℝ) ^ n * (4 * Real.exp (-((n : ℝ) ^ 18) / 128)) ≤ (1 / 5 : ℝ) * U_hs n := by
@@ -2100,7 +2106,7 @@ theorem hsEstProg_err :
           have h2 : (n : ℝ) ^ 2 ≤ (n : ℝ) ^ 18 := pow_le_pow_right₀ hn1 (by norm_num)
           nlinarith only [hn1000, h2]
         nlinarith only [hlog2, hn18, hn1]
-      have h20 : 5 * (4 * ((n : ℝ) + 1)) ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) := by
+      have h20 : 5 * (4 * ((n : ℝ) + 1)) ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) := by
         have h13 : (n : ℝ) + 1 ≤ ((n : ℝ) + 1) ^ 3 := le_self_pow₀ h1n (by norm_num)
         linarith only [hpoly, h13]
       have h1 : 5 * (((n : ℝ) + 1) * (2 : ℝ) ^ n * (4 * Real.exp (-((n : ℝ) ^ 18) / 128))) ≤ U_hs n := by
@@ -2111,21 +2117,21 @@ theorem hsEstProg_err :
                 5 * (4 * ((n : ℝ) + 1) * (2 : ℝ) ^ n) * Real.exp (-((n : ℝ) ^ 18) / 128) by ring,
                 show 5 * (4 * ((n : ℝ) + 1) * (2 : ℝ) ^ n) * (2 : ℝ) ^ (-(2 * (n : ℝ))) =
                 (5 * (4 * ((n : ℝ) + 1))) * ((2 : ℝ) ^ n * (2 : ℝ) ^ (-(2 * (n : ℝ)))) by ring]
-          _ ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(n : ℝ)) := by
+          _ ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(n : ℝ)) := by
               rw [← Real.rpow_add (by norm_num), show (n : ℝ) + -(2 * (n : ℝ)) = -(n : ℝ) by ring]
               exact mul_le_mul_of_nonneg_right h20 (by positivity)
-          _ = (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ) + -(n : ℝ)) := (Real.rpow_add (by norm_num) _ _).symm
+          _ = (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ) + -(n : ℝ)) := (Real.rpow_add (by norm_num) _ _).symm
           _ ≤ U_hs n := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [hn1])
       linarith only [h1]
-    have ht4 : ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) ≤ (1 / 5 : ℝ) * U_hs n := by
-      have h52 : 5 * ((n : ℝ) + 1) ^ 2 ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) := by
+    have ht4 : ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) ≤ (1 / 5 : ℝ) * U_hs n := by
+      have h52 : 5 * ((n : ℝ) + 1) ^ 2 ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) := by
         have h23 : ((n : ℝ) + 1) ^ 2 ≤ ((n : ℝ) + 1) ^ 3 := pow_le_pow_right₀ h1n (by norm_num)
         linarith only [hpoly, h23, show (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 2 by positivity]
-      have h1 : 5 * (((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ))) ≤ U_hs n := by
-        calc _ = (5 * ((n : ℝ) + 1) ^ 2) * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by ring
-          _ ≤ (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) :=
+      have h1 : 5 * (((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ))) ≤ U_hs n := by
+        calc _ = (5 * ((n : ℝ) + 1) ^ 2) * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by ring
+          _ ≤ (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) :=
               mul_le_mul_of_nonneg_right h52 (by positivity)
-          _ = (2 : ℝ) ^ ((2 / 1000000000 : ℝ) * (n : ℝ) + -(8 / 1000000000 : ℝ) * (n : ℝ)) := (Real.rpow_add (by norm_num) _ _).symm
+          _ = (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ) + -(2 / 10000000000 : ℝ) * (n : ℝ)) := (Real.rpow_add (by norm_num) _ _).symm
           _ ≤ U_hs n := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith only [hn1])
       linarith only [h1]
     have ht5 : (2 : ℝ) ^ n * (1 / 2 : ℝ) ^ (TRecR3 n) ≤ (1 / 5 : ℝ) * U_hs n := by
@@ -2238,7 +2244,7 @@ theorem hsEstProg_err :
         ‖scaledSketchK n P s (skAll.getD s (0, [])).2 k - (HsVal n P (fun i => (wt i : ℤ)) k φ s : ℂ)‖
   let badEn (φ : Fin n → ZMod (Qmod n)) (skAll : List (ℕ × List (ℕ × ℕ × ℕ))) (a0 b : ℕ) : Prop :=
     ∃ j ∈ Icc 1 D, ∃ s ∈ range (sMaxR3 n + 1),
-      3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s <
+      3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s <
         ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s (skAll.getD s (0, [])).2 l‖ ^ 2
   -- Helper: rejection failure probability `≤ (1 / 2)^(KaR3 n)` for `unifCapped c (bitsFor c) (KaR3 n)`
   have hrej_le : ∀ c : ℕ, 1 ≤ c → ((2 ^ bitsFor c - c : ℝ) / 2 ^ bitsFor c) ^ (KaR3 n) ≤ (1 / 2 : ℝ) ^ (KaR3 n) := by
@@ -2286,7 +2292,7 @@ theorem hsEstProg_err :
       exact hbh ⟨s, mem_range.mpr (by omega), k, mem_range.mpr hk, hgt⟩
     have hgood_en : ∀ j ∈ Icc 1 D, ∀ s ≤ sMaxR3 n,
         ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s (skAll.getD s (0, [])).2 l‖ ^ 2 ≤
-          3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s := by
+          3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s := by
       intro j hj s hs; by_contra hgt; push Not at hgt
       exact hbe ⟨j, hj, s, mem_range.mpr (by omega), hgt⟩
     have hgood_var : ‖(∑ j ∈ range (D + 1), progAvg P (KClass n P j)
@@ -2427,7 +2433,7 @@ theorem hsEstProg_err :
   -- (A) Progression variance Markov: `≤ 64 * (n + 1)^3 * 2^(-2e-7 n)`
   have hVar_le : E (drawPhiQ (w := w) n)
       (fun φ => (((P - 1) * P : ℕ) : ℝ)⁻¹ * ∑ a0 ∈ range (P - 1), ∑ b ∈ range P, (if badVar φ a0 b then (1 : ℝ) else 0)) ≤
-      64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) := by
+      64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) := by
     rw [E_drawPhiQ n hwPhi]
     haveI : Fact P.Prime := ⟨hP⟩
     -- Rewrite `∑ a0 ∈ range (P - 1), ∑ b ∈ range P` into `∑ a ∈ univ.erase 0, ∑ b : ZMod P`!
@@ -2570,14 +2576,14 @@ theorem hsEstProg_err :
             (((KClass n P j * P : ℕ) : ℝ))⁻¹ *
               ∑ k : ZMod P, (if cls φ k = j then ‖Jval n P (fun i => (wt i : ℤ)) (t : ℤ) k.val φ‖ ^ 2 else 0)) := by
           rw [sum_comm, mul_sum]; refine sum_congr rfl fun j _ => ?_; rw [← mul_sum]; ring
-      _ ≤ ∑ _j ∈ range D, (8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) :=
+      _ ≤ ∑ _j ∈ range D, (8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) :=
           sum_le_sum fun j hj => mul_le_mul_of_nonneg_left
             (hvar_ev P hP hPlo hP2 (fun i => (wt i : ℤ)) (t : ℤ) cls hcls_lt j (mem_range.mp hj)) (by positivity)
-      _ = (D : ℝ) * ((8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ))) := by
+      _ = (D : ℝ) * ((8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ))) := by
           rw [sum_const, card_range, nsmul_eq_mul]
-      _ ≤ ((n : ℝ) + 1) * ((8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ))) :=
+      _ ≤ ((n : ℝ) + 1) * ((8 * ((n : ℝ) + 1)) ^ 2 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ))) :=
           mul_le_mul_of_nonneg_right (by exact_mod_cast (show D ≤ n + 1 by omega)) (by positivity)
-      _ = 64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) := by ring
+      _ = 64 * ((n : ℝ) + 1) ^ 3 * (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) := by ring
   -- (B) Hoeffding sketch error: `≤ (n + 1) * 2^n * 4 * exp(-n^18 / 128)`
   have hHoef_le : E (drawPhiQ (w := w) n)
       (fun φ => E (hsSketchProg (w := w) P wt φ) (fun skAll => if badHoef φ skAll then (1 : ℝ) else 0)) ≤
@@ -2633,19 +2639,19 @@ theorem hsEstProg_err :
   have hEn_le : E (drawPhiQ (w := w) n)
       (fun φ => (((P - 1) * P : ℕ) : ℝ)⁻¹ * ∑ a0 ∈ range (P - 1), ∑ b ∈ range P,
         E (hsSketchProg (w := w) P wt φ) (fun skAll => if badEn φ skAll a0 b then (1 : ℝ) else 0)) ≤
-      ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by
+      ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by
     rw [E_smul, E_sum]; simp_rw [E_sum]
     have hper_ab : ∀ a0 ∈ range (P - 1), ∀ b ∈ range P,
         E (drawPhiQ (w := w) n) (fun φ => E (hsSketchProg (w := w) P wt φ)
           (fun skAll => if badEn φ skAll a0 b then (1 : ℝ) else 0)) ≤
-        ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by
+        ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by
       intro a0 _ b _
       have hv0 : 0 < vFun n := lt_trans (by unfold vLoR3; norm_num) hvLo
       have hVs_nn : ∀ s' : ℕ, 0 ≤ VsFun n s' := fun s' => mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hv0.le _)
       have hpt : ∀ φ skAll,
           (if badEn φ skAll a0 b then (1 : ℝ) else 0) ≤
           ∑ j ∈ Icc 1 D, ∑ s ∈ range (sMaxR3 n + 1),
-            (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
+            (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
             ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s (skAll.getD s (0, [])).2 l‖ ^ 2 := by
         intro φ skAll; by_cases hb : badEn φ skAll a0 b
         · rw [if_pos hb]; obtain ⟨j, hj, s, hs, hgt⟩ := hb
@@ -2654,20 +2660,20 @@ theorem hsEstProg_err :
             unfold VsFun
             have hs_n : s ≤ n := by have := mem_range.mp hs; unfold sMaxR3 at *; omega
             exact mul_pos (by exact_mod_cast Nat.choose_pos hs_n) (pow_pos hv0 s)
-          have hden_pos : 0 < 3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s := by positivity
-          have h1 : (1 : ℝ) ≤ (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
+          have hden_pos : 0 < 3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s := by positivity
+          have h1 : (1 : ℝ) ≤ (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
               ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s (skAll.getD s (0, [])).2 l‖ ^ 2 := by
             rw [← div_eq_inv_mul, one_le_div hden_pos]; exact hgt.le
-          have hterm_nn : ∀ j' s', 0 ≤ (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j' : ℝ) * VsFun n s')⁻¹ *
+          have hterm_nn : ∀ j' s', 0 ≤ (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j' : ℝ) * VsFun n s')⁻¹ *
               ∑ l ∈ range (KClass n P j'), ‖scaledSketch n P (a0 + 1) b s' (skAll.getD s' (0, [])).2 l‖ ^ 2 := fun j' s' =>
             mul_nonneg (inv_nonneg.mpr (mul_nonneg (by positivity) (hVs_nn s'))) (sum_nonneg fun _ _ => sq_nonneg _)
           have h2 : (1 : ℝ) ≤ ∑ s' ∈ range (sMaxR3 n + 1),
-              (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s')⁻¹ *
+              (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s')⁻¹ *
               ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s' (skAll.getD s' (0, [])).2 l‖ ^ 2 :=
-            h1.trans (single_le_sum (f := fun s' => (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s')⁻¹ *
+            h1.trans (single_le_sum (f := fun s' => (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s')⁻¹ *
               ∑ l ∈ range (KClass n P j), ‖scaledSketch n P (a0 + 1) b s' (skAll.getD s' (0, [])).2 l‖ ^ 2) (fun s' _ => hterm_nn j s') hs)
           exact h2.trans (single_le_sum (f := fun j' => ∑ s' ∈ range (sMaxR3 n + 1),
-              (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j' : ℝ) * VsFun n s')⁻¹ *
+              (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j' : ℝ) * VsFun n s')⁻¹ *
               ∑ l ∈ range (KClass n P j'), ‖scaledSketch n P (a0 + 1) b s' (skAll.getD s' (0, [])).2 l‖ ^ 2)
             (fun j' _ => sum_nonneg fun s' _ => hterm_nn j' s') hj)
         · rw [if_neg hb]; exact sum_nonneg fun j' _ => sum_nonneg fun s' _ =>
@@ -2676,10 +2682,10 @@ theorem hsEstProg_err :
       refine h1.trans ?_
       simp_rw [E_sum, E_smul, E_sum]
       have hterm_js : ∀ j ∈ Icc 1 D, ∀ s ∈ range (sMaxR3 n + 1),
-          (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
+          (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
           ∑ l ∈ range (KClass n P j), E (drawPhiQ (w := w) n) (fun φ =>
             E (hsSketchProg (w := w) P wt φ) (fun skAll => ‖scaledSketch n P (a0 + 1) b s (skAll.getD s (0, [])).2 l‖ ^ 2)) ≤
-          (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by
+          (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by
         intro j _ s hs
         have hKj_pos : 0 < KClass n P j := lt_min hP_pos (Nat.mul_pos (WBase_pos n) (by positivity))
         have hs_le : s ≤ sMaxR3 n := by have := mem_range.mp hs; omega
@@ -2709,34 +2715,34 @@ theorem hsEstProg_err :
           refine (E_mono _ hinner_sq).trans ?_
           rw [E_add, E_smul, E_const, E_drawPhiQ n hwPhi, avg_Hs_sq (by omega) (fun i => (wt i : ℤ)) kl s]
           linarith only [hVs_pos]
-        calc _ ≤ (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
+        calc _ ≤ (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
               ∑ _l ∈ range (KClass n P j), (3 * VsFun n s) :=
               mul_le_mul_of_nonneg_left (sum_le_sum hper_l) (by positivity)
-          _ ≤ (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by
+          _ ≤ (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by
               rw [sum_const, card_range, nsmul_eq_mul,
-                show (3 * (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
+                show (3 * (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) * (KClass n P j : ℝ) * VsFun n s)⁻¹ *
                   ((KClass n P j : ℝ) * (3 * VsFun n s)) =
-                  (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) by
-                  rw [show -(8 / 1000000000 : ℝ) * (n : ℝ) = -((8 / 1000000000 : ℝ) * (n : ℝ)) by ring,
+                  (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) by
+                  rw [show -(2 / 10000000000 : ℝ) * (n : ℝ) = -((2 / 10000000000 : ℝ) * (n : ℝ)) by ring,
                     Real.rpow_neg (by norm_num)]
                   have hKjR : (KClass n P j : ℝ) ≠ 0 := by exact_mod_cast hKj_pos.ne'
-                  field_simp [hKjR, hVs_pos.ne', (show (2 : ℝ) ^ ((8 / 1000000000 : ℝ) * (n : ℝ)) ≠ 0 by positivity)]]
+                  field_simp [hKjR, hVs_pos.ne', (show (2 : ℝ) ^ ((2 / 10000000000 : ℝ) * (n : ℝ)) ≠ 0 by positivity)]]
       calc ∑ j ∈ Icc 1 D, ∑ s ∈ range (sMaxR3 n + 1), _
-          ≤ ∑ _j ∈ Icc 1 D, ∑ _s ∈ range (sMaxR3 n + 1), (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) :=
+          ≤ ∑ _j ∈ Icc 1 D, ∑ _s ∈ range (sMaxR3 n + 1), (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) :=
             sum_le_sum fun j hj => sum_le_sum fun s hs => hterm_js j hj s hs
-        _ = (D : ℝ) * (((sMaxR3 n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ))) := by
+        _ = (D : ℝ) * (((sMaxR3 n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ))) := by
             simp only [sum_const, Nat.card_Icc, Nat.add_sub_cancel, card_range, nsmul_eq_mul]
-        _ ≤ ((n : ℝ) + 1) * (((n : ℝ) + 1) * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ))) := by
+        _ ≤ ((n : ℝ) + 1) * (((n : ℝ) + 1) * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ))) := by
             have hD1 : (D : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (show D ≤ n + 1 by omega)
             have hs1 : ((sMaxR3 n + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
               exact_mod_cast (show sMaxR3 n + 1 ≤ n + 1 by unfold sMaxR3; omega)
             exact mul_le_mul hD1 (mul_le_mul_of_nonneg_right hs1 (by positivity)) (by positivity) (by positivity)
-        _ = ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by ring
+        _ = ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by ring
     calc (((P - 1) * P : ℕ) : ℝ)⁻¹ * ∑ a0 ∈ range (P - 1), ∑ b ∈ range P, _
         ≤ (((P - 1) * P : ℕ) : ℝ)⁻¹ * ∑ _a0 ∈ range (P - 1), ∑ _b ∈ range P,
-            (((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ))) :=
+            (((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ))) :=
           mul_le_mul_of_nonneg_left (sum_le_sum fun a0 ha0 => sum_le_sum fun b hb => hper_ab a0 ha0 b hb) (by positivity)
-      _ = ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(8 / 1000000000 : ℝ) * (n : ℝ)) := by
+      _ = ((n : ℝ) + 1) ^ 2 * (2 : ℝ) ^ (-(2 / 10000000000 : ℝ) * (n : ℝ)) := by
           simp only [sum_const, card_range, nsmul_eq_mul, Nat.cast_mul]
           have hPm1 : ((P - 1 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast (show P - 1 ≠ 0 by omega)
           have hP0 : (P : ℝ) ≠ 0 := by exact_mod_cast hP.ne_zero
@@ -2746,23 +2752,25 @@ theorem hsEstProg_err :
 /-- `((30 n^2 + 1) * U_hs n) → 0` (feeds directly into `Assembly/R3Err.lean`!). -/
 theorem hsEst_tendsto_zero :
     Tendsto (fun n : ℕ => ((30 * n ^ 2 + 1 : ℕ) : ℝ) * U_hs n) atTop (𝓝 0) := by
-  have hr : (1 : ℝ) < (2 : ℝ) ^ (5 / 1000000000 : ℝ) := Real.one_lt_rpow (by norm_num) (by norm_num)
+  have hc : (0 : ℝ) < 1 / 10000000000 := by norm_num
+  set c : ℝ := 1 / 10000000000
+  have hr : (1 : ℝ) < (2 : ℝ) ^ c := Real.one_lt_rpow (by norm_num) hc
   have hpow := tendsto_pow_const_div_const_pow_of_one_lt 2 hr
   refine squeeze_zero' (Eventually.of_forall fun _ => by unfold U_hs; positivity) ?_ (by simpa using hpow.const_mul 31)
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have h31 : ((30 * n ^ 2 + 1 : ℕ) : ℝ) ≤ 31 * (n : ℝ) ^ 2 := by
     push_cast; nlinarith only [hn1]
-  have hden : U_hs n = 1 / ((2 : ℝ) ^ (5 / 1000000000 : ℝ)) ^ n := by
+  have hden : U_hs n = 1 / ((2 : ℝ) ^ c) ^ n := by
     unfold U_hs
-    rw [show -(5 / 1000000000 : ℝ) * (n : ℝ) = -((5 / 1000000000 : ℝ) * (n : ℝ)) by ring,
+    rw [show -c * (n : ℝ) = -(c * (n : ℝ)) by ring,
       Real.rpow_neg (by norm_num), one_div]
     congr 1
-    rw [← Real.rpow_natCast ((2 : ℝ) ^ (5 / 1000000000 : ℝ)), ← Real.rpow_mul (by norm_num)]
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ c), ← Real.rpow_mul (by norm_num)]
   rw [hden, mul_one_div]
-  calc ((30 * n ^ 2 + 1 : ℕ) : ℝ) / ((2 : ℝ) ^ (5 / 1000000000 : ℝ)) ^ n
-      ≤ (31 * (n : ℝ) ^ 2) / ((2 : ℝ) ^ (5 / 1000000000 : ℝ)) ^ n :=
-        div_le_div_of_nonneg_right h31 (by positivity)
-    _ = 31 * ((n : ℝ) ^ 2 / ((2 : ℝ) ^ (5 / 1000000000 : ℝ)) ^ n) := by ring
+  calc ((30 * n ^ 2 + 1 : ℕ) : ℝ) / ((2 : ℝ) ^ c) ^ n
+      ≤ (31 * (n : ℝ) ^ 2) / ((2 : ℝ) ^ c) ^ n :=
+        div_le_div_of_nonneg_right h31 (pow_nonneg (Real.rpow_nonneg (by norm_num) _) _)
+    _ = 31 * ((n : ℝ) ^ 2 / ((2 : ℝ) ^ c) ^ n) := mul_div_assoc _ _ _
 
 end SS.Fast.Harmonic

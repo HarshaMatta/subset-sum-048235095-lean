@@ -1,6 +1,6 @@
 import Submission.Fast.Assembly.R3Final
 
-/-! # `SolvedInTime (9647019 / 20000000)` (`= 0.48235095`)
+/-! # `SolvedInTime (48235089 / 100000000)` (`= 0.48235089`)
 
 Top-level wiring of the `LM08-R5` Subset Sum solver:
 - Large inputs (`12 * n ≤ 25 * x.bits`): Harmonic Sketch Estimator (`Harmonic/*`, `HL/Hs*`)
@@ -9,7 +9,7 @@ Top-level wiring of the `LM08-R5` Subset Sum solver:
   plus deterministic exact high-deficiency block-MITM (`HL/Liu5Mitm`).
 - Small inputs (`25 * x.bits < 12 * n`): exact 0/1-knapsack dynamic programming (`HL/DkC`). -/
 
-theorem solved : BigOSpeedrun.SubsetSum.SolvedInTime ((9647019 : Rat) / 20000000) :=
+theorem solved : BigOSpeedrun.SubsetSum.SolvedInTime ((48235089 : Rat) / 100000000) :=
   SS.Fast.Impl.HL.r3_solved
 
 #print axioms solved

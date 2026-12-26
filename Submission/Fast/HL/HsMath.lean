@@ -642,7 +642,7 @@ end
 def hsWJCoreC : Cm :=
   .seq (.sto aHsWJ (.k 0) (.k 0))
   (.seq (.sto aHsWJP (.k 0) (.k 0))
-  (.seq (.asg hmT1 (.bin .div (.bin .mul (.r hsQ2F) (.k 323)) (.k 4323)))
+  (.seq (.asg hmT1 (.bin .div (.bin .mul (.r hsQ2F) (.k 3229)) (.k 43229)))
   (.seq (.sto aHsWJ (.k 1) (.r hmT1))
   (.seq (.sto aHsWJP (.k 1) (.r hmT1))
   (.seq (.asg hmAcc (.r hmT1))
@@ -650,8 +650,8 @@ def hsWJCoreC : Cm :=
   (.seq (.rep hmI hmLim
           (.seq (.asg hmJ (.bin .add (.r hmI) (.k 1)))
           (.seq (.asg hmT1 (.bin .div
-                  (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 4000) (.r hmJ)) (.k 323)))
-                  (.bin .add (.bin .mul (.k 4000) (.bin .add (.r hmJ) (.k 1))) (.k 323))))
+                  (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 40000) (.r hmJ)) (.k 3229)))
+                  (.bin .add (.bin .mul (.k 40000) (.bin .add (.r hmJ) (.k 1))) (.k 3229))))
           (.seq (.asg hmAcc (.bin .add (.r hmAcc) (.r hmT1)))
           (.seq (.sto aHsWJ (.bin .add (.r hmJ) (.k 1)) (.r hmT1))
                 (.sto aHsWJP (.bin .add (.r hmJ) (.k 1)) (.r hmAcc)))))))
@@ -709,7 +709,7 @@ theorem wJ_le_two_pow (F : ℕ) : ∀ j, wJ F j ≤ 2 ^ F
   | j + 2 => by
     unfold wJ
     have ih := wJ_le_two_pow F (j + 1)
-    have h1 : wJ F (j + 1) * (4000 * (j + 1) - 323) ≤ 2 ^ F * (4000 * (j + 2) + 323) :=
+    have h1 : wJ F (j + 1) * (40000 * (j + 1) - 3229) ≤ 2 ^ F * (40000 * (j + 2) + 3229) :=
       Nat.mul_le_mul ih (by omega)
     exact Nat.div_le_of_le_mul (by linarith)
 
@@ -743,8 +743,8 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
     (rEps : σ.reg hsEpsD = epsDen n) (hWle : wJ_tot F n ≤ 2 ^ F)
     (hZ1 : zOneF F n ≤ 2 * 2 ^ F) (hEps_le : epsDen n ≤ 2 * n)
     (hEps_w2 : 2 * (epsDen n * epsDen n) * 2 ^ F < 2 ^ E.w)
-    (hN4000 : 4000 * (n + 2) * 2 ^ F < 2 ^ E.w) :
-    ∃ τ c, den E hsWJCoreC σ = (.ok τ, c) ∧ c ≤ 260 * n + 200 ∧
+    (hN4000 : 40000 * (n + 2) * 2 ^ F < 2 ^ E.w) :
+    ∃ τ c, den E hsWJCoreC σ = (.ok τ, c) ∧ c ≤ 340 * n + 260 ∧
       (∀ j ≤ n, τ.arr aHsWJ j = wJ F j ∧ τ.arr aHsWJP j = wJPref F j) ∧
       τ.reg hsWJT = wJ_tot F n ∧ τ.reg hsZpow = ZpowF F n ∧
       (∀ y, y ∉ wr hsWJCoreC → τ.reg y = σ.reg y) ∧
@@ -753,7 +753,7 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
   have h2_20 : 2 ^ 20 ≤ 2 ^ E.w := Nat.pow_le_pow_right (by norm_num) (by omega)
   have h2_2F : 2 ^ (2 * F) < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) (by omega)
   have hNw : n + 2 < 2 ^ E.w := by
-    have : n + 2 ≤ 4000 * (n + 2) * 2 ^ F := by nlinarith [Nat.one_le_two_pow (n := F)]
+    have : n + 2 ≤ 40000 * (n + 2) * 2 ^ F := by nlinarith [Nat.one_le_two_pow (n := F)]
     omega
   have h1w : 1 < 2 ^ E.w := by omega
   have hA0 : E.A * (0 + 1) ≤ 2 ^ (E.w - 1) := le_trans (Nat.mul_le_mul_left _ (by omega)) hA
@@ -763,9 +763,9 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
   set σ0 := σ.setA aHsWJ 0 0
   have d1 := den_sto_eq (E := E) (σ := σ0) (a := aHsWJP) (i := .k 0) (v := .k 0) rfl rfl (ev_k (by omega)) (ev_k (by omega)) hA0
   set σ1 := σ0.setA aHsWJP 0 0
-  have hw1_mul : 2 ^ F * 323 < 2 ^ E.w := by nlinarith [Nat.one_le_two_pow (n := F)]
+  have hw1_mul : 2 ^ F * 3229 < 2 ^ E.w := by nlinarith [Nat.one_le_two_pow (n := F)]
   have hw1_lt : wJ F 1 < 2 ^ E.w := lt_of_le_of_lt (wJ_le_two_pow F 1) h2F_w
-  have e_w1 : ev E σ1 (.bin .div (.bin .mul (.r hsQ2F) (.k 323)) (.k 4323)) = wJ F 1 := by
+  have e_w1 : ev E σ1 (.bin .div (.bin .mul (.r hsQ2F) (.k 3229)) (.k 43229)) = wJ F 1 := by
     refine ev_div (ev_mul (ev_r' (by simp [σ1, σ0, rQ]) h2F_w) (ev_k (by omega)) hw1_mul) (ev_k (by omega))
   have d2 := den_asg_eq (E := E) (σ := σ1) (x := hmT1) (by simp [sf]) e_w1 hw1_lt
   set σ2 := σ1.set hmT1 (wJ F 1)
@@ -784,8 +784,8 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
   let b1 : Cm :=
     .seq (.asg hmJ (.bin .add (.r hmI) (.k 1)))
     (.seq (.asg hmT1 (.bin .div
-            (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 4000) (.r hmJ)) (.k 323)))
-            (.bin .add (.bin .mul (.k 4000) (.bin .add (.r hmJ) (.k 1))) (.k 323))))
+            (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 40000) (.r hmJ)) (.k 3229)))
+            (.bin .add (.bin .mul (.k 40000) (.bin .add (.r hmJ) (.k 1))) (.k 3229))))
     (.seq (.asg hmAcc (.bin .add (.r hmAcc) (.r hmT1)))
     (.seq (.sto aHsWJ (.bin .add (.r hmJ) (.k 1)) (.r hmT1))
           (.sto aHsWJP (.bin .add (.r hmJ) (.k 1)) (.r hmAcc)))))
@@ -804,7 +804,7 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
     fun a h1 h2 => by funext j; simp [σ6, σ5, σ4, σ3, σ2, σ1, σ0, St.setA_arr, h1, h2],
     by simp [σ6, σ5, σ4, σ3, σ2, σ1, σ0]⟩
   obtain ⟨τ7, c7, d7, hc7, hI7⟩ := rep_inv (E := E) (s := b1) (c := hmI) (n := hmLim) (σ := σ6)
-    (by simp [σ6]; omega) 150 I1 hI1_0 (by
+    (by simp [σ6]; omega) 220 I1 hI1_0 (by
       intro k hk τ ⟨hT1, hAcc, hArr, hFr, hOth, hPos⟩
       simp only [σ6, St.set_reg, if_true] at hk
       set τ0 := τ.set hmI k
@@ -813,18 +813,18 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
         (ev_add (ev_r' (by simp [τ0]) (by omega)) (ev_k h1w) hk1w) hk1w
       set τ1 := τ0.set hmJ (k + 1)
       have hw_le := wJ_le_two_pow F (k + 1)
-      have hnum_lt : wJ F (k + 1) * (4000 * (k + 1) - 323) < 2 ^ E.w := by
-        calc wJ F (k + 1) * (4000 * (k + 1) - 323) ≤ 2 ^ F * (4000 * (n + 2)) :=
+      have hnum_lt : wJ F (k + 1) * (40000 * (k + 1) - 3229) < 2 ^ E.w := by
+        calc wJ F (k + 1) * (40000 * (k + 1) - 3229) ≤ 2 ^ F * (40000 * (n + 2)) :=
               Nat.mul_le_mul hw_le (by omega)
-          _ = 4000 * (n + 2) * 2 ^ F := by ring
+          _ = 40000 * (n + 2) * 2 ^ F := by ring
           _ < 2 ^ E.w := hN4000
-      have hden_lt : 4000 * (k + 2) + 323 < 2 ^ E.w := by
-        have h1 : 4000 * (k + 2) + 323 ≤ 4000 * (n + 2) := by omega
-        have h2 : 4000 * (n + 2) ≤ 4000 * (n + 2) * 2 ^ F := Nat.le_mul_of_pos_right _ (by positivity)
+      have hden_lt : 40000 * (k + 2) + 3229 < 2 ^ E.w := by
+        have h1 : 40000 * (k + 2) + 3229 ≤ 40000 * (n + 2) := by omega
+        have h2 : 40000 * (n + 2) ≤ 40000 * (n + 2) * 2 ^ F := Nat.le_mul_of_pos_right _ (by positivity)
         omega
       have e_step : ev E τ1 (.bin .div
-          (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 4000) (.r hmJ)) (.k 323)))
-          (.bin .add (.bin .mul (.k 4000) (.bin .add (.r hmJ) (.k 1))) (.k 323))) = wJ F (k + 2) := by
+          (.bin .mul (.r hmT1) (.bin .sub (.bin .mul (.k 40000) (.r hmJ)) (.k 3229)))
+          (.bin .add (.bin .mul (.k 40000) (.bin .add (.r hmJ) (.k 1))) (.k 3229))) = wJ F (k + 2) := by
         rw [wJ]
         have he1 : ev E τ1 (.bin .add (.r hmJ) (.k 1)) = (k + 1) + 1 :=
           ev_add (ev_r' (show τ1.reg hmJ = k + 1 by simp [τ1]) hk1w) (ev_k h1w) (by omega)
@@ -861,8 +861,8 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
       set τ5 := τ4.setA aHsWJP (k + 2) (wJPref F (k + 2))
       refine ⟨τ5, _, den_seq s1 (den_seq s2 (den_seq s3 (den_seq s4 s5))), ?_,
         by simp [τ5, τ4, τ3, τ2], by simp [τ5, τ4, τ3], ?_, ?_, ?_, by simp [τ5, τ4, τ3, τ2, τ1, τ0, hPos]⟩
-      · have hcc4000 : cc 4000 ≤ 25 := le_trans (hsCc_lt_pow 12 4000 (by norm_num)) (by norm_num)
-        have hcc323 : cc 323 ≤ 20 := le_trans (hsCc_lt_pow 9 323 (by norm_num)) (by norm_num)
+      · have hcc4000 : cc 40000 ≤ 33 := le_trans (hsCc_lt_pow 16 40000 (by norm_num)) (by norm_num)
+        have hcc323 : cc 3229 ≤ 25 := le_trans (hsCc_lt_pow 12 3229 (by norm_num)) (by norm_num)
         simp only [ecost_bin, ecost_r, ecost_k, cc_one]; omega
       · intro j hj
         by_cases hjk : j = k + 2
@@ -1065,8 +1065,8 @@ theorem hsWJCoreC_den (σ : St) (n F : ℕ) (hn : 1 ≤ n) (hFn : n ≤ F)
     by simpa [τ17, τ16] using hI15.2.2.2⟩
   · simp only [σ6, St.set_reg, if_true] at hc7
     rw [rN10] at hc11; rw [rN14] at hc15
-    have hcc323 : cc 323 ≤ 20 := le_trans (hsCc_lt_pow 9 323 (by norm_num)) (by norm_num)
-    have hcc4323 : cc 4323 ≤ 28 := le_trans (hsCc_lt_pow 13 4323 (by norm_num)) (by norm_num)
+    have hcc323 : cc 3229 ≤ 25 := le_trans (hsCc_lt_pow 12 3229 (by norm_num)) (by norm_num)
+    have hcc4323 : cc 43229 ≤ 33 := le_trans (hsCc_lt_pow 16 43229 (by norm_num)) (by norm_num)
     simp only [ecost_bin, ecost_r, ecost_k, cc_zero, cc_one, cc_two]
     have hnm1 : n - 1 ≤ n := Nat.sub_le n 1
     nlinarith only [hc7, hc11, hc15, hcc323, hcc4323, hnm1]

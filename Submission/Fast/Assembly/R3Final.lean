@@ -4,18 +4,18 @@ import Submission.Fast.HL.DkC
 import Submission.Fast.Assembly.R3Err
 
 /-!
-# Final Assembly for LM08-R5: `SolvedInTime ((9647019 : Rat) / 20000000)` (`= 0.48235095`)
+# Final Assembly for LM08-R5: `SolvedInTime ((48235089 : Rat) / 100000000)` (`= 0.48235089`)
 
 Self-contained top-level assembly for the two-pillar Harmonic Sketch + zero-regime asymmetric join solver:
 - `r3DkS := comp dpkC`: exact 0/1-knapsack DP for small inputs (`25 * x.bits < 12 * n`,
-  rate `12/25 = 0.48 < 0.48235095`).
+  rate `12/25 = 0.48 < 0.48235089`).
 - `r3MainS`: Harmonic Sketch Estimator (`Harmonic/*`, `HL/Hs*`) paired with our zero-regime,
   zero-kink `dp`-balanced asymmetric `(j₁ ≠ j₂, m₁)` Liu §5 Oriented Join (`Liu5/*`, `HL/Liu5*`)
   at `μ = 1/3` (`m = n / 3`, `f = n - 3m ∈ {0, 1, 2}`, `e₁ = 0`) for large inputs (`12 * n ≤ 25 * x.bits`,
-  giving `wordLength n x.bits ≥ 5.92 * n + 7`, rate `r3AC = 48235094 / 100000000 < 9647019 / 20000000`).
+  giving `wordLength n x.bits ≥ 5.92 * n + 7`, rate `r3AC = 4823508895 / 10000000000 < 48235089 / 100000000`).
 - `dpS j (dpSplit r3MainS r3DkS)`: wrapped in the brute-force dispatcher for `n < 2^(100*j)` or
   `x.bits > 2^(n/2^28)` (where `n < N(c)` for any polynomial bit bound `x.bits ≤ n^c`).
-- `r3_solved : BigOSpeedrun.SubsetSum.SolvedInTime ((9647019 : Rat) / 20000000)`.
+- `r3_solved : BigOSpeedrun.SubsetSum.SolvedInTime ((48235089 : Rat) / 100000000)`.
 -/
 
 open BigOSpeedrun.SubsetSum SS.Prob SS.Prob.Prog Finset Filter Topology
@@ -38,8 +38,8 @@ private theorem r3_dp_bits_le {n : ℕ} (x : Instance n) (Q : ℕ) (hQ : 1 ≤ Q
   · rw [← Nat.log2_lt h.ne']; omega
 
 private theorem r3_dp_cond {n : ℕ} (x : Instance n) (j : ℕ) :
-    (2 ^ (100 * j) ≤ n ∧ mxL (r3DpaN x) x.t n < 2 ^ (2 ^ (n / 2 ^ 28))) ↔
-      (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 28)) := by
+    (2 ^ (100 * j) ≤ n ∧ mxL (r3DpaN x) x.t n < 2 ^ (2 ^ (n / 2 ^ 32))) ↔
+      (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 32)) := by
   rw [r3_dp_max, r3_dp_bits_le x _ Nat.one_le_two_pow]
 
 private theorem r3_dp_yes {n : ℕ} (x : Instance n) :
@@ -90,22 +90,22 @@ private theorem r3_dp_wrong {n : ℕ} (x : Instance n) (v : Bool) :
   unfold wrongInd
   exact ite_congr (propext (iff_congr Iff.rfl h)) (fun _ => rfl) (fun _ => rfl)
 
-private theorem r3_dp_poly (c : ℕ) : ∃ N, ∀ n ≥ N, n ^ c ≤ 2 ^ (n / 2 ^ 28) := by
-  have h := r3_tm_pow_ev c (ε := 1 / 2 ^ 29) (by positivity)
+private theorem r3_dp_poly (c : ℕ) : ∃ N, ∀ n ≥ N, n ^ c ≤ 2 ^ (n / 2 ^ 32) := by
+  have h := r3_tm_pow_ev c (ε := 1 / 2 ^ 33) (by positivity)
   obtain ⟨N0, hN0⟩ := eventually_atTop.mp h
-  refine ⟨max N0 (2 ^ 29), fun n hn => ?_⟩
+  refine ⟨max N0 (2 ^ 33), fun n hn => ?_⟩
   have h1 := hN0 n (le_of_max_le_left hn)
-  have hn29 : 2 ^ 29 ≤ n := le_of_max_le_right hn
-  set q := n / 2 ^ 28 with hq
-  have hq1 : n ≤ 2 ^ 28 * (q + 1) := by rw [hq]; omega
-  have r1 : (n : ℝ) ≤ 2 ^ 28 * ((q : ℝ) + 1) := by exact_mod_cast hq1
+  have hn29 : 2 ^ 33 ≤ n := le_of_max_le_right hn
+  set q := n / 2 ^ 32 with hq
+  have hq1 : n ≤ 2 ^ 32 * (q + 1) := by rw [hq]; omega
+  have r1 : (n : ℝ) ≤ 2 ^ 32 * ((q : ℝ) + 1) := by exact_mod_cast hq1
   have hq2 : 1 ≤ q := by rw [hq]; omega
   have r2 : (1 : ℝ) ≤ q := by exact_mod_cast hq2
-  have h2 : (1 / 2 ^ 29 : ℝ) * n ≤ (q : ℝ) := by
-    have : (1 / 2 ^ 29 : ℝ) * n ≤ (1 / 2 ^ 29) * (2 ^ 28 * ((q : ℝ) + 1)) :=
+  have h2 : (1 / 2 ^ 33 : ℝ) * n ≤ (q : ℝ) := by
+    have : (1 / 2 ^ 33 : ℝ) * n ≤ (1 / 2 ^ 33) * (2 ^ 32 * ((q : ℝ) + 1)) :=
       mul_le_mul_of_nonneg_left r1 (by positivity)
     linarith
-  have h3 : (2 : ℝ) ^ ((1 / 2 ^ 29 : ℝ) * n) ≤ (2 : ℝ) ^ ((q : ℕ) : ℝ) :=
+  have h3 : (2 : ℝ) ^ ((1 / 2 ^ 33 : ℝ) * n) ≤ (2 : ℝ) ^ ((q : ℕ) : ℝ) :=
     Real.rpow_le_rpow_of_exponent_le (by norm_num) h2
   rw [Real.rpow_natCast] at h3
   exact_mod_cast h1.trans h3
@@ -191,24 +191,24 @@ open Classical in
 private theorem r3_final_of (j : ℕ) (s : Stmt) (C : ℕ → ℕ)
     (p : ∀ (n : ℕ) (x : Instance n), Prog (BitVec (wordLength n x.bits)) Bool)
     (hwf : ∀ (n : ℕ) (x : Instance n) ρ, WF (brE (wordLength n x.bits) (brMi x) ρ) s)
-    (hs : ∀ (n : ℕ) (x : Instance n), 2 ^ (100 * j) ≤ n → x.bits ≤ 2 ^ (n / 2 ^ 28) →
+    (hs : ∀ (n : ℕ) (x : Instance n), 2 ^ (100 * j) ≤ n → x.bits ≤ 2 ^ (n / 2 ^ 32) →
       ∀ ρ (m : St), m.reg 0 = 0 → m.reg 1 = 1 → m.reg 2000 = n → m.reg 2005 = x.t →
         (∀ k < n, m.arr 2200 k = r3DpaN x k) → m.pos = 0 →
         Hl (brE (wordLength n x.bits) (brMi x) ρ) s m (runP (p n x) ρ 0).1 (C n))
-    (herr : ∀ (n : ℕ) (x : Instance n), 2 ^ (100 * j) ≤ n → x.bits ≤ 2 ^ (n / 2 ^ 28) →
+    (herr : ∀ (n : ℕ) (x : Instance n), 2 ^ (100 * j) ≤ n → x.bits ≤ 2 ^ (n / 2 ^ 32) →
       E (p n x) (fun v => if (v = true ↔ x.yes) then 0 else 1) ≤ 1 / 3)
-    (hbig : ∀ D, BigO (fun n => D * (n + 1) + (if n < 2 ^ (100 * j) then r3TmFB n else C n)) ((9647019 : Rat) / 20000000)) :
-    BigOSpeedrun.SubsetSum.SolvedInTime ((9647019 : Rat) / 20000000) := by
+    (hbig : ∀ D, BigO (fun n => D * (n + 1) + (if n < 2 ^ (100 * j) then r3TmFB n else C n)) ((48235089 : Rat) / 100000000)) :
+    BigOSpeedrun.SubsetSum.SolvedInTime ((48235089 : Rat) / 100000000) := by
   classical
   have haIn : 2200 < brA := by rw [brA_eq]; norm_num
   have hEA : (2300 : ℕ) ≤ brA := by rw [brA_eq]
   have hES : bB ≤ brS := by rw [brS_eq, bB_eq]; omega
   have hdp_hs : ∀ {n : ℕ} (x : Instance n), 2 ≤ n →
       ∀ ρ τ m, BrPost x 2200 (brσ (brMi x)) τ → Agree m τ → m.reg 0 = 0 → m.reg 1 = 1 →
-      (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 28) →
+      (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 32) →
         Hl (brE (wordLength n x.bits) (brMi x) ρ) (dpS j s) m (runP (p n x) ρ 0).1
           (14 * n + 202 * j + 400 + (C n + 2))) ∧
-      (¬ (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 28)) →
+      (¬ (2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 32)) →
         ∃ v : Bool, (v = true ↔ x.yes) ∧ Hl (brE (wordLength n x.bits) (brMi x) ρ) (dpS j s) m v
           (14 * n + 202 * j + 400 + (11 * n + 7 + r3TmFB n + 2))) := by
     intro n x hn ρ τ m hp hag m0 m1
@@ -224,7 +224,7 @@ private theorem r3_final_of (j : ℕ) (s : Stmt) (C : ℕ → ℕ)
   refine ⟨brProg 2200 (dpS j s), fun n x hn => ?_, fun c => ?_⟩
   · have hwf_dp : ∀ ρ, WF (brE (wordLength n x.bits) (brMi x) ρ) (dpS j s) := fun ρ =>
       dpS_wf j br_tlay hEA hES (hwf n x ρ)
-    by_cases hc : 2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 28)
+    by_cases hc : 2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 32)
     · exact br_main_correct x hn 2200 haIn (dpS j s) (p n x) _ hwf_dp
         (fun ρ τ m hp hag m0 m1 => (hdp_hs x hn ρ τ m hp hag m0 m1).1 hc) (herr n x hc.1 hc.2)
     · exact br_main_correct x hn 2200 haIn (dpS j s) (.ret (decide x.yes)) _ hwf_dp
@@ -244,7 +244,7 @@ private theorem r3_final_of (j : ℕ) (s : Stmt) (C : ℕ → ℕ)
     have hD2 : 50 * n ≤ D * n := Nat.mul_le_mul_right n (by rw [hD]; exact Nat.le_add_left 50 _)
     have hwf_dp : WF (brE (wordLength n x.bits) (brMi x) ρ) (dpS j s) :=
       dpS_wf j br_tlay hEA hES (hwf n x ρ)
-    by_cases hc : 2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 28)
+    by_cases hc : 2 ^ (100 * j) ≤ n ∧ x.bits ≤ 2 ^ (n / 2 ^ 32)
     · have key := br_main x hn ρ 2200 haIn (dpS j s) hwf_dp _ _
         (fun τ m hp hag m0 m1 => (hdp_hs x hn ρ τ m hp hag m0 m1).1 hc)
         (D * (n + 1) + (if n < 2 ^ (100 * j) then r3TmFB n else C n)) (by
@@ -284,8 +284,8 @@ private theorem r3_final_of (j : ℕ) (s : Stmt) (C : ℕ → ℕ)
             omega)
       simp only [key, Option.isSome_some]
 
-/-- **`LM08-R5` Main Theorem: `BigOSpeedrun.SubsetSum.SolvedInTime ((9647019 : Rat) / 20000000)` (`= 0.48235095`)**. -/
-theorem r3_solved : BigOSpeedrun.SubsetSum.SolvedInTime ((9647019 : Rat) / 20000000) := by
+/-- **`LM08-R5` Main Theorem: `BigOSpeedrun.SubsetSum.SolvedInTime ((48235089 : Rat) / 100000000)` (`= 0.48235089`)**. -/
+theorem r3_solved : BigOSpeedrun.SubsetSum.SolvedInTime ((48235089 : Rat) / 100000000) := by
   classical
   obtain ⟨N1, hN1⟩ := r3_er_main
   obtain ⟨N_env, hNenv100, hEnv_all⟩ := r3_hsEnv_ev

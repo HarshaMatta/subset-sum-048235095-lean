@@ -29,8 +29,8 @@ def dpMx : Cm := .seq (.asg dpM (.r 2005)) (.rep dpI 2000 dpMB)
 def shrE : ℕ → Ex
   | 0 => .r 2000
   | j + 1 => .bin .shr (shrE j) (.k 100)
-/-- The inner test: flag 1 iff `M >>> 2^(n >>> 28) = 0`. -/
-def dpIn : Cm := .ite (.k 0) (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 28)))) .skip (.asg dpF (.k 1))
+/-- The inner test: flag 1 iff `M >>> 2^(n >>> 32) = 0`. -/
+def dpIn : Cm := .ite (.k 0) (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 32)))) .skip (.asg dpF (.k 1))
 /-- The flag: 1 iff `2^(100 j) ≤ n` and `M >>> 2^(n >>> 28) = 0`. -/
 def dpTs (j : ℕ) : Cm := .seq (.asg dpF (.k 0)) (.ite (.k 0) (shrE j) dpIn .skip)
 def dpPre (j : ℕ) : Cm := .seq dpMx (dpTs j)
@@ -144,7 +144,7 @@ theorem dp_pre_den (j0 : ℕ) (σ : St) (n t : ℕ) (aN : ℕ → ℕ) (hn : σ.
     (ha : ∀ j < n, σ.arr 2200 j = aN j) (hw7 : 7 ≤ E.w) (hnw : n < E.w)
     (hA : E.A * n ≤ 2 ^ (E.w - 1)) (htw : t < 2 ^ E.w) (haw : ∀ j < n, aN j < 2 ^ E.w) :
     ∃ τ c, den E (dpPre j0) σ = (.ok τ, c) ∧ c ≤ 14 * n + 202 * j0 + 400 ∧
-      τ.reg dpF = (if 2 ^ (100 * j0) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 28)) then 1 else 0) ∧
+      τ.reg dpF = (if 2 ^ (100 * j0) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 32)) then 1 else 0) ∧
       τ.arr = σ.arr ∧ τ.pos = σ.pos ∧ ∀ y, y ≠ dpM → y ≠ dpI → y ≠ dpF → τ.reg y = σ.reg y := by
   have hnw' : n < 2 ^ E.w := lt_trans hnw Nat.lt_two_pow_self
   have h7 : 2 ^ 7 ≤ 2 ^ E.w := Nat.pow_le_pow_right (by norm_num) hw7
@@ -187,27 +187,27 @@ theorem dp_pre_den (j0 : ℕ) (σ : St) (n t : ℕ) (aN : ℕ → ℕ) (hn : σ.
   have hMw : M < 2 ^ E.w := mxL_lt htw haw n le_rfl
   have r2000 : τ2.reg 2000 = n := by rw [hτ2]; simp only [St.set_reg]; rw [if_neg (by norm_num), j4 _ (by norm_num) (by norm_num), hn]
   have rM : τ2.reg dpM = M := by rw [hτ2]; simp only [St.set_reg]; rw [if_neg (by norm_num), j1]
-  set K := n / 2 ^ 28 with hK
+  set K := n / 2 ^ 32 with hK
   have hKw : 2 ^ K < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) (by omega)
   have e100 : (100 : ℕ) % 2 ^ E.w = 100 := Nat.mod_eq_of_lt (by omega)
-  have e23 : (28 : ℕ) % 2 ^ E.w = 28 := Nat.mod_eq_of_lt (by omega)
+  have e23 : (32 : ℕ) % 2 ^ E.w = 32 := Nat.mod_eq_of_lt (by omega)
   have e1 : (1 : ℕ) % 2 ^ E.w = 1 := Nat.mod_eq_of_lt (by omega)
   have e0 : (0 : ℕ) % 2 ^ E.w = 0 := Nat.zero_mod _
-  have eK : opv E.w .shl 1 (n / 2 ^ 28) = 2 ^ K := by
+  have eK : opv E.w .shl 1 (n / 2 ^ 32) = 2 ^ K := by
     rw [opv_shl (by rw [one_mul]; exact hKw), one_mul]
   have hc100 := cc_le 100
-  have hc23 := cc_le 28
+  have hc23 := cc_le 32
   set τ3 := τ2.set dpF 0 with hτ3
   have d3 : den E (.asg dpF (.k 0)) τ2 = (.ok τ3, 2) := by simp [den, sf, ev, hτ3]
   have t2000 : τ3.reg 2000 = n := by rw [hτ3]; simp [r2000]
   have tM : τ3.reg dpM = M := by rw [hτ3]; simp [rM]
   have hev1 : ev E τ3 (shrE j0) = n / 2 ^ (100 * j0) := by
     rw [ev_shrE τ3 hw7 (by rw [t2000]; exact hnw'), t2000]
-  have hev2 : ev E τ3 (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 28)))) = M / 2 ^ (2 ^ K) := by
+  have hev2 : ev E τ3 (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 32)))) = M / 2 ^ (2 ^ K) := by
     simp only [ev, tM, Nat.mod_eq_of_lt hMw, t2000, Nat.mod_eq_of_lt hnw', e23, e1, opv_shr]
     rw [eK]
   have hsf1 : sf E τ3 (shrE j0) = true := sf_shrE τ3 j0
-  have hsf2 : sf E τ3 (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 28)))) = true := rfl
+  have hsf2 : sf E τ3 (.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 32)))) = true := rfl
   have hsf0 : sf E τ3 (.k 0) = true := rfl
   have hev0 : ev E τ3 (.k 0) = 0 := e0
   have p100 : 0 < n / 2 ^ (100 * j0) ↔ 2 ^ (100 * j0) ≤ n := Nat.div_pos_iff.trans (by simp)
@@ -220,13 +220,13 @@ theorem dp_pre_den (j0 : ℕ) (σ : St) (n t : ℕ) (aN : ℕ → ℕ) (hn : σ.
       (τ4 = τ3 ∨ τ4 = τ3.set dpF 1) := by
     by_cases hb : 2 ^ (100 * j0) ≤ n
     · by_cases hm : M < 2 ^ (2 ^ K)
-      · refine ⟨τ3.set dpF 1, ecost (.k 0) + ecost (shrE j0) + 1 + (ecost (.k 0) + ecost (Ex.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 28)))) + 2 + (ecost (.k 1) + 1)), ?_, ?_, ?_, Or.inr rfl⟩
+      · refine ⟨τ3.set dpF 1, ecost (.k 0) + ecost (shrE j0) + 1 + (ecost (.k 0) + ecost (Ex.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 32)))) + 2 + (ecost (.k 1) + 1)), ?_, ?_, ?_, Or.inr rfl⟩
         · simp only [den, dpIn, hsf0, hsf1, hsf2, Bool.and_self, if_true, hev0, hev1, hev2, p100.mpr hb,
             show ¬ (0 < M / 2 ^ 2 ^ K) from fun h => absurd (pK.mp h) (not_le.mpr hm), if_false]
           simp [den, sf, ev, e1]
         · simp only [ecost_k, ecost_r, ecost_bin, cc_zero, cc_one, hes]; omega
         · rw [if_pos (And.intro hb hm)]; simp
-      · refine ⟨τ3, ecost (.k 0) + ecost (shrE j0) + 1 + (ecost (.k 0) + ecost (Ex.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 28)))) + 1 + 0), ?_, ?_, ?_, Or.inl rfl⟩
+      · refine ⟨τ3, ecost (.k 0) + ecost (shrE j0) + 1 + (ecost (.k 0) + ecost (Ex.bin .shr (.r dpM) (.bin .shl (.k 1) (.bin .shr (.r 2000) (.k 32)))) + 1 + 0), ?_, ?_, ?_, Or.inl rfl⟩
         · simp only [den, dpIn, hsf0, hsf1, hsf2, Bool.and_self, if_true, hev0, hev1, hev2, p100.mpr hb,
             pK.mpr (not_lt.mp hm)]
         · simp only [ecost_k, ecost_r, ecost_bin, cc_zero, cc_one, hes]; omega
@@ -312,7 +312,7 @@ theorem dp_pre_Ok (j : ℕ) (hT : TLay E) (hA : 2300 ≤ E.A) (hS : bB ≤ E.S) 
     (ha : ∀ j < n, m.arr 2200 j = aN j) (hw7 : 7 ≤ E.w) (hnw : n < E.w)
     (hAn : E.A * n ≤ 2 ^ (E.w - 1)) (htw : t < 2 ^ E.w) (haw : ∀ j < n, aN j < 2 ^ E.w) :
     ∃ m' c, Ok E (comp (dpPre j)) m m' c ∧ c ≤ 14 * n + 202 * j + 400 ∧
-      m'.reg dpF = (if 2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 28)) then 1 else 0) ∧
+      m'.reg dpF = (if 2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 32)) then 1 else 0) ∧
       m'.reg 0 = 0 ∧ m'.reg 1 = 1 ∧ m'.reg 2000 = n ∧ m'.reg 2005 = t ∧ m'.arr = m.arr ∧ m'.pos = m.pos := by
   obtain ⟨τ, c, d, hc, hF, harr, hpos, hreg⟩ := dp_pre_den j m n t aN hn ht ha hw7 hnw hAn htw haw
   have hw : WFc E (dpPre j) := wfcB_ok hA hS _ (dpPre_wfB j)
@@ -330,7 +330,7 @@ theorem dp_main (j : ℕ) (hT : TLay E) (hA : 2300 ≤ E.A) (hS : bB ≤ E.S) (m
     (m0 : m.reg 0 = 0) (m1 : m.reg 1 = 1) (hn : m.reg 2000 = n) (ht : m.reg 2005 = t)
     (ha : ∀ j < n, m.arr 2200 j = aN j) (hw7 : 7 ≤ E.w) (hnw : n < E.w)
     (hAn : E.A * n ≤ 2 ^ (E.w - 1)) (htw : t < 2 ^ E.w) (haw : ∀ j < n, aN j < 2 ^ E.w)
-    (hcase : 2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 28))) (s : Stmt) (v : Bool) (C : ℕ)
+    (hcase : 2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 32))) (s : Stmt) (v : Bool) (C : ℕ)
     (hs : ∀ m' : St, m'.reg 0 = 0 → m'.reg 1 = 1 → m'.reg 2000 = n → m'.reg 2005 = t →
       (∀ j < n, m'.arr 2200 j = aN j) → m'.pos = m.pos → Hl E s m' v C) :
     Hl E (dpS j s) m v (14 * n + 202 * j + 400 + (C + 2)) := by
@@ -346,7 +346,7 @@ theorem dp_fall (j : ℕ) (hT : TLay E) (hA : 2300 ≤ E.A) (hS : bB ≤ E.S) (m
     (ha : ∀ j < n, m.arr 2200 j = aN j) (hw7 : 7 ≤ E.w) (hnw : n < E.w)
     (hAn : E.A * n ≤ 2 ^ (E.w - 1)) (htw : t < 2 ^ E.w) (haw : ∀ j < n, aN j < 2 ^ E.w)
     (hsw : ∑ i ∈ range n, aN i < 2 ^ E.w)
-    (hcase : ¬ (2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 28)))) (s : Stmt) :
+    (hcase : ¬ (2 ^ (100 * j) ≤ n ∧ mxL aN t n < 2 ^ (2 ^ (n / 2 ^ 32)))) (s : Stmt) :
     ∃ v, Hl E (dpS j s) m v (14 * n + 202 * j + 400 + (11 * n + 7 + (2 ^ n * (23 * n + 17) + 10) + 2)) ∧
       (v = true ↔ ∃ S : Fin n → Bool, (List.ofFn fun i : Fin n => if S i then aN i else 0).sum = t) ∧
       (v = true ↔ ∃ I : Finset (Fin n), ∑ i ∈ I, aN i = t) := by

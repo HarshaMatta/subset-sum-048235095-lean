@@ -62,19 +62,19 @@ theorem rSeq_alpha4_pos_abs : ∀ j ≥ 1,
       ring
 
 /-- Exact magnitude recurrence for `j ≥ 1`:
-`|r_{j+1}| = |r_j| · (4000 j - 323) / (4000 (j + 1) + 323)`. -/
+`|r_{j+1}| = |r_j| · (40000 j - 3229) / (40000 (j + 1) + 3229)`. -/
 theorem abs_rSeq_alpha4_step (j : ℕ) (hj : 1 ≤ j) :
     |rSeq (αR3 / 4) (j + 1)| =
-      |rSeq (αR3 / 4) j| * ((4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323)) := by
+      |rSeq (αR3 / 4) j| * ((40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229)) := by
   have hrec : rSeq (αR3 / 4) (j + 1) =
       rSeq (αR3 / 4) j * ((αR3 / 4 - (j : ℝ)) / (αR3 / 4 + ((j + 1 : ℕ) : ℝ))) := by
     cases j with
     | zero => omega
     | succ k => simp only [rSeq]; push_cast; ring
   have hrat : (αR3 / 4 - (j : ℝ)) / (αR3 / 4 + ((j + 1 : ℕ) : ℝ)) =
-      -((4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323)) := by
+      -((40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229)) := by
     unfold αR3; field_simp; ring
-  have hpos : 0 < (4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323) := by
+  have hpos : 0 < (40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229) := by
     have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
     exact div_pos (by linarith) (by positivity)
   rw [hrec, hrat, abs_mul, abs_neg, abs_of_pos hpos]
@@ -87,16 +87,16 @@ theorem abs_rSeq_alpha4_ge : ∀ j : ℕ, 1 ≤ j → 1 / (16 * (j : ℝ) ^ 2) �
     intro j hj
     rw [abs_rSeq_alpha4_step j hj]
     have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
-    have hden : 0 < 4000 * ((j + 1 : ℕ) : ℝ) + 323 := by positivity
-    have hineq : (j : ℝ) ^ 2 * (4000 * ((j + 1 : ℕ) : ℝ) + 323) ≤
-        ((j + 1 : ℕ) : ℝ) ^ 2 * (4000 * (j : ℝ) - 323) := by
+    have hden : 0 < 40000 * ((j + 1 : ℕ) : ℝ) + 3229 := by positivity
+    have hineq : (j : ℝ) ^ 2 * (40000 * ((j + 1 : ℕ) : ℝ) + 3229) ≤
+        ((j + 1 : ℕ) : ℝ) ^ 2 * (40000 * (j : ℝ) - 3229) := by
       push_cast; nlinarith
-    have hdiv : (j : ℝ) ^ 2 ≤ ((j + 1 : ℕ) : ℝ) ^ 2 * ((4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323)) := by
+    have hdiv : (j : ℝ) ^ 2 ≤ ((j + 1 : ℕ) : ℝ) ^ 2 * ((40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229)) := by
       rw [← mul_div_assoc, le_div_iff₀ hden]; exact hineq
     have hmul := mul_le_mul_of_nonneg_right hdiv (abs_nonneg (rSeq (αR3 / 4) j))
-    linarith [show ((j + 1 : ℕ) : ℝ) ^ 2 * ((4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323)) *
+    linarith [show ((j + 1 : ℕ) : ℝ) ^ 2 * ((40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229)) *
       |rSeq (αR3 / 4) j| = ((j + 1 : ℕ) : ℝ) ^ 2 * (|rSeq (αR3 / 4) j| *
-      ((4000 * (j : ℝ) - 323) / (4000 * ((j + 1 : ℕ) : ℝ) + 323))) by ring]
+      ((40000 * (j : ℝ) - 3229) / (40000 * ((j + 1 : ℕ) : ℝ) + 3229))) by ring]
   have hge1 : ∀ j : ℕ, 1 ≤ j → (1 : ℝ) / 16 ≤ (j : ℝ) ^ 2 * |rSeq (αR3 / 4) j| := by
     intro j hj
     induction j with
@@ -104,7 +104,7 @@ theorem abs_rSeq_alpha4_ge : ∀ j : ℕ, 1 ≤ j → 1 / (16 * (j : ℝ) ^ 2) �
     | succ m ih =>
       cases m with
       | zero =>
-        have hr1 : rSeq (αR3 / 4) 1 = 323 / 4323 := by simp [rSeq, αR3]; norm_num
+        have hr1 : rSeq (αR3 / 4) 1 = 3229 / 43229 := by simp [rSeq, αR3]; norm_num
         rw [hr1, abs_of_pos (by norm_num)]; norm_num
       | succ k =>
         exact (ih (by omega)).trans (hmono (k + 1) (by omega))
@@ -116,8 +116,8 @@ theorem abs_rSeq_alpha4_ge : ∀ j : ℕ, 1 ≤ j → 1 / (16 * (j : ℝ) ^ 2) �
 /-- Concrete Word-RAM integer weight recurrence approximating `2^F * |rSeq (αR3 / 4) j|`. -/
 def wJ (F : ℕ) : ℕ → ℕ
   | 0 => 0
-  | 1 => 2 ^ F * 323 / 4323
-  | j + 2 => wJ F (j + 1) * (4000 * (j + 1) - 323) / (4000 * (j + 2) + 323)
+  | 1 => 2 ^ F * 3229 / 43229
+  | j + 2 => wJ F (j + 1) * (40000 * (j + 1) - 3229) / (40000 * (j + 2) + 3229)
 
 /-- 4-line induction: `0 ≤ 2^F |r_j(α/4)| - wJ F j ≤ j` for all `j ≥ 1`. -/
 theorem wJ_err (F : ℕ) : ∀ j ≥ 1,
@@ -129,27 +129,27 @@ theorem wJ_err (F : ℕ) : ∀ j ≥ 1,
   | succ m ih =>
     cases m with
     | zero =>
-      have hr1 : |rSeq (αR3 / 4) 1| = 323 / 4323 := by
-        have : rSeq (αR3 / 4) 1 = 323 / 4323 := by simp [rSeq, αR3]; norm_num
+      have hr1 : |rSeq (αR3 / 4) 1| = 3229 / 43229 := by
+        have : rSeq (αR3 / 4) 1 = 3229 / 43229 := by simp [rSeq, αR3]; norm_num
         rw [this, abs_of_pos (by norm_num)]
       rw [hr1]; simp only [wJ]
-      have hdm := (Nat.div_add_mod (2 ^ F * 323) 4323).symm
-      have hml := Nat.mod_lt (2 ^ F * 323) (by norm_num : 0 < 4323)
-      have hcast : (2 : ℝ) ^ F * 323 = 4323 * ((2 ^ F * 323 / 4323 : ℕ) : ℝ) + ((2 ^ F * 323 % 4323 : ℕ) : ℝ) := by
+      have hdm := (Nat.div_add_mod (2 ^ F * 3229) 43229).symm
+      have hml := Nat.mod_lt (2 ^ F * 3229) (by norm_num : 0 < 43229)
+      have hcast : (2 : ℝ) ^ F * 3229 = 43229 * ((2 ^ F * 3229 / 43229 : ℕ) : ℝ) + ((2 ^ F * 3229 % 43229 : ℕ) : ℝ) := by
         exact_mod_cast hdm
-      have hmlR : ((2 ^ F * 323 % 4323 : ℕ) : ℝ) < 4323 := by exact_mod_cast hml
-      constructor <;> linarith [show (2 : ℝ) ^ F * (323 / 4323) - ((2 ^ F * 323 / 4323 : ℕ) : ℝ) =
-        ((2 ^ F * 323 % 4323 : ℕ) : ℝ) / 4323 by linarith,
-        show (0 : ℝ) ≤ ((2 ^ F * 323 % 4323 : ℕ) : ℝ) / 4323 by positivity,
-        show ((2 ^ F * 323 % 4323 : ℕ) : ℝ) / 4323 ≤ 1 by rw [div_le_one (by norm_num)]; linarith]
+      have hmlR : ((2 ^ F * 3229 % 43229 : ℕ) : ℝ) < 43229 := by exact_mod_cast hml
+      constructor <;> linarith [show (2 : ℝ) ^ F * (3229 / 43229) - ((2 ^ F * 3229 / 43229 : ℕ) : ℝ) =
+        ((2 ^ F * 3229 % 43229 : ℕ) : ℝ) / 43229 by linarith,
+        show (0 : ℝ) ≤ ((2 ^ F * 3229 % 43229 : ℕ) : ℝ) / 43229 by positivity,
+        show ((2 ^ F * 3229 % 43229 : ℕ) : ℝ) / 43229 ≤ 1 by rw [div_le_one (by norm_num)]; linarith]
     | succ k =>
       obtain ⟨hlo, hhi⟩ := ih (by omega)
       rw [abs_rSeq_alpha4_step (k + 1) (by omega)]
-      set num : ℕ := 4000 * (k + 1) - 323
-      set den : ℕ := 4000 * (k + 2) + 323
-      have hnum_cast : (num : ℝ) = 4000 * ((k + 1 : ℕ) : ℝ) - 323 := by
+      set num : ℕ := 40000 * (k + 1) - 3229
+      set den : ℕ := 40000 * (k + 2) + 3229
+      have hnum_cast : (num : ℝ) = 40000 * ((k + 1 : ℕ) : ℝ) - 3229 := by
         dsimp only [num]; rw [Nat.cast_sub (by omega)]; push_cast; ring
-      have hden_cast : (den : ℝ) = 4000 * ((k + 2 : ℕ) : ℝ) + 323 := by
+      have hden_cast : (den : ℝ) = 40000 * ((k + 2 : ℕ) : ℝ) + 3229 := by
         dsimp only [den]; push_cast; ring
       have hq_pos : 0 < (num : ℝ) / (den : ℝ) := by
         have : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ k + 1 by omega)

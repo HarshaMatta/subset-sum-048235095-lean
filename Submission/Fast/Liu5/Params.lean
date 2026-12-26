@@ -12,7 +12,7 @@ import Mathlib.Tactic
 2. `choose_shift_ge`: shifting `j` by `d` loses at most a polynomial factor `(N + 1)^d`.
 3. `Liu5Cfg` / `cfgR3`: single zero-regime `dp`-parameterized asymmetric `(j₁ ≠ j₂, m₁)` join
    at `μ = 1/3` (`m = n / 3`, `f = n - 3m ∈ {0, 1, 2}`, `e₁ = 0`):
-   - `r₀ = 1672194 / 10^8`
+   - `r₀ = 16721939 / 10^9`
    - `S(m, k) = ⌊r₀ m⌋ + ⌊|m - 2k|² / m⌋` (`cs = 4`)
    - `dj(m, k) = ⌊3961 |m - 2k| / 20000⌋` (`cj = 3961 / 10000`)
    - `(j₁, j₂) = ((S + dj)/2, (S - dj)/2)` for `2k ≤ m`, swapped for `2k > m`.
@@ -162,9 +162,9 @@ def cfgR3 : Liu5Cfg where
   μDen := 3
   δNum := 18
   δDen := 1000
-  ηNum := 523223091
+  ηNum := 523223092
   ηDen := 1000000000
-  τNum := 48235092
+  τNum := 482350889
   τDen := 100000000
 
 /-- Block size `m = ⌊μ n⌋`. -/
@@ -176,10 +176,10 @@ theorem mBlock_cfgR3 (n : ℕ) : mBlock cfgR3 n = mBlockR4 n := by
 /-- `|m - 2k|` in pure `ℕ` arithmetic. -/
 def absDiff2 (m k : ℕ) : ℕ := if 2 * k ≤ m then m - 2 * k else 2 * k - m
 
-/-- Total flip sum `S(m, k) = ⌊1672194 * m / 10^8⌋ + ⌊|m - 2k|² / m⌋` (`r₀ = 0.01672194, cs = 4`). -/
+/-- Total flip sum `S(m, k) = ⌊1672194 * m / 10^8⌋ + ⌊|m - 2k|² / m⌋` (`r₀ = 0.016721939, cs = 4`). -/
 def sSumLayer (m k : ℕ) : ℕ :=
   let d := absDiff2 m k
-  1672194 * m / 100000000 + d * d / m
+  16721939 * m / 1000000000 + d * d / m
 
 /-- Flip asymmetry `dj(m, k) = ⌊3961 * |m - 2k| / 20000⌋` (`cj = 0.3961`, zero-kink: `S > dj` always). -/
 def djLayer (m k : ℕ) : ℕ :=

@@ -8,12 +8,12 @@ import Submission.Fast.HL.BrTop
 /-!
 # LM08-R4A Complete Word-RAM Main Program (`HL/R3Top.lean`)
 
-Assembles the full LM08-R5 (`0.48235095 = 9647019/20000000`) main branch `r3MainS`, wiring:
+Assembles the full LM08-R5 (`0.48235089 = 9647019/20000000`) main branch `r3MainS`, wiring:
 - Pillar A (`HL/HsTop.lean`): Harmonic Sketch Estimator `hsChkC` ↔ `Harmonic.hsEstProg`
 - Pillar B (`HL/Liu5Stage.lean`, `HL/Liu5Dec.lean`, `HL/Liu5Mitm.lean`): 53-regime `d_M`-adaptive
   Liu §5 Oriented Join + Factored Checksum Decision `l5DecC aHsPhi` at separate phase modulus
   `Qmod n` (`dGR3 n`).
-- Rate ceiling `r3AC = 48235094 / 100000000 < 9647019 / 20000000 = 0.48235095`.
+- Rate ceiling `r3AC = 48235094 / 100000000 < 9647019 / 20000000 = 0.48235089`.
 -/
 
 open Finset BigOSpeedrun.SubsetSum SS.Prob SS.Prob.Prog
@@ -177,7 +177,7 @@ noncomputable def r3Trun {w n : ℕ} (aN : ℕ → ℕ) (t : ℕ) (u : Fin n →
     id
     (l5DecR n (Qmod n) cZ bp)
 
-/-- Complete probabilistic algorithm for `LM08-R5` (`0.48235095`), matching `r3MainS` bit-for-bit. -/
+/-- Complete probabilistic algorithm for `LM08-R5` (`0.48235089`), matching `r3MainS` bit-for-bit. -/
 noncomputable def r3FullRun {w n : ℕ} (aN : ℕ → ℕ) (t : ℕ) : Prog (BitVec w) Bool :=
   letI := Classical.propDecidable (l5HighDef (fun i : Fin n => (aN i.val : ℤ)))
   letI := Classical.propDecidable (∃ S : Finset (Fin n), ∑ i ∈ S, aN i.val = t)
@@ -297,7 +297,7 @@ def r3BlkC : Cm :=
 def r3TvSet : Stmt :=
   .seq (mov uM 1803) (.seq (mov uL 1804) (.seq (mov uK 1805) (mov vN 1806)))
 
-/-- Complete LM08-R5 (`0.48235095`) main branch statement. -/
+/-- Complete LM08-R5 (`0.48235089`) main branch statement. -/
 def r3MainS : Stmt :=
   .seq (comp r3IniC)
   (.seq (comp l5MitmC)
@@ -888,7 +888,7 @@ theorem r3SuCode_den {n b t : ℕ} (aN : ℕ → ℕ) (u : Fin n → Fin (r3Nv n
   set s08 := s07.set l5LogCap (r3LogCapN n)
   set s09 := s08.set l5LogExt (r3LogExtN n)
   set σ1 := s09.set hsP P
-  have hCap_w : capR3 n < 2 ^ E.w := hpw (48235092 * n / 100000000 + 1) (by omega)
+  have hCap_w : capR3 n < 2 ^ E.w := hpw (482350889 * n / 1000000000 + 1) (by omega)
   have hN2_w : n ^ 2 < 2 ^ E.w := r3_pw (e := 2 * n) (by rw [sq, two_mul, pow_add]; exact Nat.mul_le_mul hnn hnn) (by omega)
   have dLoad : den E r3SuLoadC σ = (.ok σ1, 20) := by
     have a1 : den E (.asg l5N (.r 2000)) σ = (.ok s01, 2) :=
@@ -1459,8 +1459,8 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
     have hLA_le' : LA.length ≤ 2 ^ m := hLA_le
     have hLB_le' : LB.length ≤ 2 ^ m := hLB_le
     have hE_cap : E.A * (4 * capR3 n + 4) ≤ 2 ^ (E.w - 1) := by
-      have h1 : 4 * capR3 n + 4 ≤ 2 ^ (48235092 * n / 100000000 + 4) := by
-        unfold capR3; rw [show 4 * 2 ^ (48235092 * n / 100000000 + 1) + 4 = 4 * (2 ^ (48235092 * n / 100000000 + 1) + 1) by ring]
+      have h1 : 4 * capR3 n + 4 ≤ 2 ^ (482350889 * n / 1000000000 + 4) := by
+        unfold capR3; rw [show 4 * 2 ^ (482350889 * n / 1000000000 + 1) + 4 = 4 * (2 ^ (482350889 * n / 1000000000 + 1) + 1) by ring]
         exact r3_mono (r3_mul (show 4 ≤ 2 ^ 2 by norm_num) (r3_succ le_rfl)) (by omega)
       exact r3_pwA hA_ub h1 (by omega)
     have hAL_dec : E.A * (l5DecL n + 2) ≤ 2 ^ (E.w - 1) :=
@@ -1475,9 +1475,9 @@ private theorem r3TgDecC_den {n b t : ℕ} {aN : ℕ → ℕ} {u : Fin n → Fin
                        exact this) (by unfold m mBlock cfgR3; dsimp only; omega)
     have hAfnd : E.A * (4 * fnd.length + 4) ≤ 2 ^ (E.w - 1) :=
       le_trans (Nat.mul_le_mul_left _ (by omega : 4 * fnd.length + 4 ≤ 4 * capR3 n + 4)) hE_cap
-    have hfnd_w : fnd.length < 2 ^ E.w := lt_of_le_of_lt hFnd_le (hpw (48235092 * n / 100000000 + 1) (by omega))
+    have hfnd_w : fnd.length < 2 ^ E.w := lt_of_le_of_lt hFnd_le (hpw (482350889 * n / 1000000000 + 1) (by omega))
     have hSumR_w : (fnd.length : ℤ) * 2 ^ (2 * m + l5DecF n + 5) < 2 ^ (E.w - 2) := by
-      have h1 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) ≤ 2 ^ (48235092 * n / 100000000 + 1 + (2 * m + l5DecF n + 5)) :=
+      have h1 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) ≤ 2 ^ (482350889 * n / 1000000000 + 1 + (2 * m + l5DecF n + 5)) :=
         r3_mul hFnd_le le_rfl
       have h2 : fnd.length * 2 ^ (2 * m + l5DecF n + 5) < 2 ^ (E.w - 2) :=
         r3_pw2 h1 (by unfold m mBlock cfgR3 l5DecF; dsimp only; omega)
@@ -1611,11 +1611,11 @@ theorem r3TgC_den (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNa
   have hP_ks_cap : P * (5 * W + Tgt + 2) * (capR3 n + 1) < 2 ^ E.w := by
     have hks : 5 * W + Tgt + 2 ≤ 2 ^ (n / 1000 + b + 3) := by
       rw [pow_add]; norm_num; have := Nat.one_le_two_pow (n := n / 1000 + b); omega
-    have hcap1 : capR3 n + 1 ≤ 2 ^ (48235092 * n / 100000000 + 2) := by unfold capR3; exact r3_succ le_rfl
+    have hcap1 : capR3 n + 1 ≤ 2 ^ (482350889 * n / 1000000000 + 2) := by unfold capR3; exact r3_succ le_rfl
     exact r3_pw (r3_mul (r3_mul hP_le hks) hcap1) (by omega)
   have hE_cap : E.A * (4 * capR3 n + 4) ≤ 2 ^ (E.w - 1) := by
-    have h1 : 4 * capR3 n + 4 ≤ 2 ^ (48235092 * n / 100000000 + 4) := by
-      unfold capR3; rw [show 4 * 2 ^ (48235092 * n / 100000000 + 1) + 4 = 4 * (2 ^ (48235092 * n / 100000000 + 1) + 1) by ring]
+    have h1 : 4 * capR3 n + 4 ≤ 2 ^ (482350889 * n / 1000000000 + 4) := by
+      unfold capR3; rw [show 4 * 2 ^ (482350889 * n / 1000000000 + 1) + 4 = 4 * (2 ^ (482350889 * n / 1000000000 + 1) + 1) by ring]
       exact r3_mono (r3_mul (show 4 ≤ 2 ^ 2 by norm_num) (r3_succ le_rfl)) (by omega)
     exact r3_pwA hA_ub h1 (by omega)
   obtain ⟨hLA_lt, hLA_mem, hLA_pos, hLA_le⟩ := r3LA_props n cNat
@@ -1627,8 +1627,8 @@ theorem r3TgC_den (ρw : ℕ → BitVec E.w) (hρ : ∀ p, E.ρ p = (ρw p).toNa
       hE_cap (Nat.pow_le_pow_right (by norm_num) (by omega)) le_rfl
       (by have := r3_bitsFor_le (show 1 ≤ n by omega) (r3_mono hP_le (by omega)); omega)
       (by have := r3_bitsFor_le (show 1 ≤ n by omega) (r3_mono hP_le (by omega)); omega)
-      (by unfold r3LogCapN; exact lt_of_le_of_lt (by omega : 48235092 * n / 100000000 + 2 ≤ n) (lt_trans Nat.lt_two_pow_self (hpw n (by omega))))
-      (by unfold capR3 r3LogCapN; rw [show 48235092 * n / 100000000 + 2 = (48235092 * n / 100000000 + 1) + 1 by omega, pow_succ]; have := Nat.one_le_two_pow (n := 48235092 * n / 100000000 + 1); omega)
+      (by unfold r3LogCapN; exact lt_of_le_of_lt (by omega : 482350889 * n / 1000000000 + 2 ≤ n) (lt_trans Nat.lt_two_pow_self (hpw n (by omega))))
+      (by unfold capR3 r3LogCapN; rw [show 482350889 * n / 1000000000 + 2 = (482350889 * n / 1000000000 + 1) + 1 by omega, pow_succ]; have := Nat.one_le_two_pow (n := 482350889 * n / 1000000000 + 1); omega)
       rfl le_rfl H2.hNM_gt hLA_pos hLB_pos hLA_lt.nodup hLB_lt.nodup hLA_le hLB_le hLA_mem hLB_mem
       H2.r_l5N H2.r_l5m H2.r_l5f H2.r_l5P H2.r_l5Ka H2.r_l5LcP H2.r_l5Cap H2.r_l5Wtot
       H2.r_l5RM H2.r_l5NM H2.r_l5NA H2.r_l5NB H2.r_l5PowM H2.r_l5PowF

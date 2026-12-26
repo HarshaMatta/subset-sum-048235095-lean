@@ -296,7 +296,7 @@ theorem progAvg_var_le {P K : ℕ} (hP : P.Prime) (hK1 : 1 ≤ K) (hKP : K ≤ P
 /-! ## 2. Class Parameters `WBase`, `DClass`, `KClass`, and Expected Variance Decay -/
 
 /-- Base window width `W = 2^{⌊TR3 * n⌋}` (`TR3 = 48235092 / 100000000`). -/
-def WBase (n : ℕ) : ℕ := 2 ^ (48235092 * n / 100000000)
+def WBase (n : ℕ) : ℕ := 2 ^ (482350889 * n / 1000000000)
 
 /-- Number of doubling classes `D = ⌈log₂(P / W)⌉`: `P ≤ W · 2^D`, and `W · 2^(D - 1) < P` if `D > 0`. -/
 def DClass (n P : ℕ) : ℕ :=
@@ -349,7 +349,7 @@ theorem KClass_eq_P_at_DClass (n P : ℕ) : KClass n P (DClass n P) = P :=
   min_eq_left (P_le_WBase_mul_two_pow_DClass n P)
 
 /-- Prime bit-width parameter `L0R3 n = ⌊ηR3 * n⌋ + 1`. -/
-def L0R3 (n : ℕ) : ℕ := 523223091 * n / 1000000000 + 1
+def L0R3 (n : ℕ) : ℕ := 523223092 * n / 1000000000 + 1
 
 /-- Eventually, for every `P ≤ 2^(L0R3 n + 2 * (Nat.log2 n + 4))`, `DClass n P ≤ βR3 * n`. -/
 theorem DClass_le_beta_eventually :
@@ -380,28 +380,28 @@ theorem DClass_le_beta_eventually :
   by_cases hD0 : DClass n P = 0
   · rw [hD0, Nat.cast_zero]; unfold βR3; positivity
   have hltP := WBase_mul_two_pow_DClass_sub_one_lt (by omega : 0 < DClass n P)
-  have hpow_lt : 2 ^ (48235092 * n / 100000000 + (DClass n P - 1)) < 2 ^ (L0R3 n + 2 * (Nat.log2 n + 4)) := by
+  have hpow_lt : 2 ^ (482350889 * n / 1000000000 + (DClass n P - 1)) < 2 ^ (L0R3 n + 2 * (Nat.log2 n + 4)) := by
     rw [pow_add]; exact lt_of_lt_of_le hltP hP
-  have hexp_lt : 48235092 * n / 100000000 + (DClass n P - 1) < L0R3 n + 2 * (Nat.log2 n + 4) :=
+  have hexp_lt : 482350889 * n / 1000000000 + (DClass n P - 1) < L0R3 n + 2 * (Nat.log2 n + 4) :=
     (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hpow_lt
-  have hD_nat : DClass n P ≤ (L0R3 n - 48235092 * n / 100000000) + 2 * (Nat.log2 n + 4) := by omega
+  have hD_nat : DClass n P ≤ (L0R3 n - 482350889 * n / 1000000000) + 2 * (Nat.log2 n + 4) := by omega
   have hL0_le : (L0R3 n : ℝ) ≤ ηR3 * (n : ℝ) + 1 := by
     unfold L0R3 ηR3
-    have h1 : (523223091 * n / 1000000000 : ℕ) * 1000000000 ≤ 523223091 * n := Nat.div_mul_le_self _ _
-    have h1R : ((523223091 * n / 1000000000 : ℕ) : ℝ) * 1000000000 ≤ 523223091 * (n : ℝ) := by exact_mod_cast h1
+    have h1 : (523223092 * n / 1000000000 : ℕ) * 1000000000 ≤ 523223092 * n := Nat.div_mul_le_self _ _
+    have h1R : ((523223092 * n / 1000000000 : ℕ) : ℝ) * 1000000000 ≤ 523223092 * (n : ℝ) := by exact_mod_cast h1
     push_cast; linarith
-  have hT_ge : TR3 * (n : ℝ) - 1 ≤ ((48235092 * n / 100000000 : ℕ) : ℝ) := by
+  have hT_ge : TR3 * (n : ℝ) - 1 ≤ ((482350889 * n / 1000000000 : ℕ) : ℝ) := by
     unfold TR3
-    have hdm := Nat.div_add_mod (48235092 * n) 100000000
-    have hml := Nat.mod_lt (48235092 * n) (by norm_num : 0 < 100000000)
-    have h1R : 100000000 * ((48235092 * n / 100000000 : ℕ) : ℝ) + ((48235092 * n % 100000000 : ℕ) : ℝ) =
-        48235092 * (n : ℝ) := by exact_mod_cast hdm
-    have h2R : ((48235092 * n % 100000000 : ℕ) : ℝ) < 100000000 := by exact_mod_cast hml
+    have hdm := Nat.div_add_mod (482350889 * n) 1000000000
+    have hml := Nat.mod_lt (482350889 * n) (by norm_num : 0 < 1000000000)
+    have h1R : 1000000000 * ((482350889 * n / 1000000000 : ℕ) : ℝ) + ((482350889 * n % 1000000000 : ℕ) : ℝ) =
+        482350889 * (n : ℝ) := by exact_mod_cast hdm
+    have h2R : ((482350889 * n % 1000000000 : ℕ) : ℝ) < 1000000000 := by exact_mod_cast hml
     linarith
   have hD_leR : (DClass n P : ℝ) ≤ (ηR3 - TR3) * (n : ℝ) + ((2 * (Nat.log2 n + 4) + 3 : ℕ) : ℝ) := by
-    have h1 : (DClass n P : ℝ) + ((48235092 * n / 100000000 : ℕ) : ℝ) ≤
+    have h1 : (DClass n P : ℝ) + ((482350889 * n / 1000000000 : ℕ) : ℝ) ≤
         (L0R3 n : ℝ) + ((2 * (Nat.log2 n + 4) : ℕ) : ℝ) + 1 := by
-      have : DClass n P + 48235092 * n / 100000000 ≤ L0R3 n + 2 * (Nat.log2 n + 4) + 1 := by omega
+      have : DClass n P + 482350889 * n / 1000000000 ≤ L0R3 n + 2 * (Nat.log2 n + 4) + 1 := by omega
       exact_mod_cast this
     push_cast at h1 ⊢; linarith
   have hlog_bd : ((2 * (Nat.log2 n + 4) + 3 : ℕ) : ℝ) < (1 / 1000 : ℝ) * (n : ℝ) :=
@@ -424,13 +424,13 @@ theorem class_var_eventually :
         (1 / (Qmod n : ℝ) ^ n) * ∑ φ : Fin n → ZMod (Qmod n),
           (((KClass n P j * P : ℕ) : ℝ))⁻¹ *
             ∑ k : ZMod P, (if cls φ k = j then ‖Jval n P w t k.val φ‖ ^ 2 else 0) ≤
-          (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) := by
+          (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) := by
   -- Show `(1 + ε_n)^{2γ n} * (1 + (2π/Q)^α / I(α))^n * 2^{2γ + 2 + 2γ(log₂ n + 5)} ≤ 2^{5e-9 n}` eventually!
   have hsubexp : ∀ᶠ n : ℕ in atTop,
       (1 + epsR n) ^ (2 * γR3 * (n : ℝ)) *
         (1 + (2 * π / (Qmod n : ℝ)) ^ αR3 / IA αR3) ^ n *
         (2 : ℝ) ^ (2 * γR3 + 2 + γR3 * (2 * ((Nat.log2 n + 4 : ℕ) : ℝ) + 2)) ≤
-      (2 : ℝ) ^ ((5 / 1000000000 : ℝ) * (n : ℝ)) := by
+      (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) := by
     -- Take `log` of LHS and divide by `n`: every term → 0!
     have hlog_lhs : Tendsto (fun n : ℕ =>
         (2 * γR3 * Real.log (1 + epsR n)) +
@@ -479,13 +479,13 @@ theorem class_var_eventually :
           refine div_le_div_of_nonneg_right ?_ hnR.le
           push_cast; nlinarith [Real.log_pos (by norm_num : (1 : ℝ) < 2)]
       simpa using (ht1.add ht2).add ht3
-    filter_upwards [eventually_ge_atTop 1, (tendsto_order.mp hlog_lhs).2 ((5 / 1000000000 : ℝ) * Real.log 2) (by positivity)]
+    filter_upwards [eventually_ge_atTop 1, (tendsto_order.mp hlog_lhs).2 ((1 / 10000000000 : ℝ) * Real.log 2) (by positivity)]
       with n hn hlt
     have hnR : (0 : ℝ) < n := by exact_mod_cast hn
     have hlog_le : Real.log ((1 + epsR n) ^ (2 * γR3 * (n : ℝ)) *
         (1 + (2 * π / (Qmod n : ℝ)) ^ αR3 / IA αR3) ^ n *
         (2 : ℝ) ^ (2 * γR3 + 2 + γR3 * (2 * ((Nat.log2 n + 4 : ℕ) : ℝ) + 2))) ≤
-        Real.log ((2 : ℝ) ^ ((5 / 1000000000 : ℝ) * (n : ℝ))) := by
+        Real.log ((2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ))) := by
       have hp1 : 0 < 1 + epsR n := by linarith [epsR_pos n]
       have hp2 : 0 < 1 + (2 * π / (Qmod n : ℝ)) ^ αR3 / IA αR3 := by
         have hα : 0 < αR3 := by unfold αR3; norm_num
@@ -603,30 +603,30 @@ theorem class_var_eventually :
       unfold WBase; rw [Nat.cast_pow, Nat.cast_ofNat, ← Real.rpow_natCast]
       refine Real.rpow_le_rpow_of_exponent_le (by norm_num) ?_
       unfold TR3
-      have hdm := Nat.div_add_mod (48235092 * n) 100000000
-      have hml := Nat.mod_lt (48235092 * n) (by norm_num : 0 < 100000000)
-      have h1R : 100000000 * ((48235092 * n / 100000000 : ℕ) : ℝ) + ((48235092 * n % 100000000 : ℕ) : ℝ) =
-          48235092 * (n : ℝ) := by exact_mod_cast hdm
-      have h2R : ((48235092 * n % 100000000 : ℕ) : ℝ) < 100000000 := by exact_mod_cast hml
+      have hdm := Nat.div_add_mod (482350889 * n) 1000000000
+      have hml := Nat.mod_lt (482350889 * n) (by norm_num : 0 < 1000000000)
+      have h1R : 1000000000 * ((482350889 * n / 1000000000 : ℕ) : ℝ) + ((482350889 * n % 1000000000 : ℕ) : ℝ) =
+          482350889 * (n : ℝ) := by exact_mod_cast hdm
+      have h2R : ((482350889 * n % 1000000000 : ℕ) : ℝ) < 1000000000 := by exact_mod_cast hml
       linarith
     have hj_ub : (j : ℝ) ≤ (ηR3 - TR3) * (n : ℝ) + (2 * ((Nat.log2 n + 4 : ℕ) : ℝ) + 2) := by
-      have hpow_lt : 2 ^ (48235092 * n / 100000000 + j) < 2 ^ (L0R3 n + 2 * (Nat.log2 n + 4)) := by
+      have hpow_lt : 2 ^ (482350889 * n / 1000000000 + j) < 2 ^ (L0R3 n + 2 * (Nat.log2 n + 4)) := by
         rw [pow_add]; exact lt_of_lt_of_le hW2j_lt hPhi
       have hexp := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hpow_lt
       have hL0_le : (L0R3 n : ℝ) ≤ ηR3 * (n : ℝ) + 1 := by
         unfold L0R3 ηR3
-        have h1 : (523223091 * n / 1000000000 : ℕ) * 1000000000 ≤ 523223091 * n := Nat.div_mul_le_self _ _
-        have h1R : ((523223091 * n / 1000000000 : ℕ) : ℝ) * 1000000000 ≤ 523223091 * (n : ℝ) := by exact_mod_cast h1
+        have h1 : (523223092 * n / 1000000000 : ℕ) * 1000000000 ≤ 523223092 * n := Nat.div_mul_le_self _ _
+        have h1R : ((523223092 * n / 1000000000 : ℕ) : ℝ) * 1000000000 ≤ 523223092 * (n : ℝ) := by exact_mod_cast h1
         push_cast; linarith
-      have hT_ge : TR3 * (n : ℝ) - 1 ≤ ((48235092 * n / 100000000 : ℕ) : ℝ) := by
+      have hT_ge : TR3 * (n : ℝ) - 1 ≤ ((482350889 * n / 1000000000 : ℕ) : ℝ) := by
         unfold TR3
-        have hdm := Nat.div_add_mod (48235092 * n) 100000000
-        have hml := Nat.mod_lt (48235092 * n) (by norm_num : 0 < 100000000)
-        have h1R : 100000000 * ((48235092 * n / 100000000 : ℕ) : ℝ) + ((48235092 * n % 100000000 : ℕ) : ℝ) =
-            48235092 * (n : ℝ) := by exact_mod_cast hdm
-        have h2R : ((48235092 * n % 100000000 : ℕ) : ℝ) < 100000000 := by exact_mod_cast hml
+        have hdm := Nat.div_add_mod (482350889 * n) 1000000000
+        have hml := Nat.mod_lt (482350889 * n) (by norm_num : 0 < 1000000000)
+        have h1R : 1000000000 * ((482350889 * n / 1000000000 : ℕ) : ℝ) + ((482350889 * n % 1000000000 : ℕ) : ℝ) =
+            482350889 * (n : ℝ) := by exact_mod_cast hdm
+        have h2R : ((482350889 * n % 1000000000 : ℕ) : ℝ) < 1000000000 := by exact_mod_cast hml
         linarith
-      have hexpR : ((48235092 * n / 100000000 : ℕ) : ℝ) + (j : ℝ) ≤
+      have hexpR : ((482350889 * n / 1000000000 : ℕ) : ℝ) + (j : ℝ) ≤
           (L0R3 n : ℝ) + 2 * ((Nat.log2 n + 4 : ℕ) : ℝ) := by exact_mod_cast hexp.le
       linarith
     -- Notice `2^{γ (j + 2)} / (W * 2^j) = 2^{(γ - 1) j + 2γ} / W`!
@@ -689,14 +689,14 @@ theorem class_var_eventually :
   rw [hrearr]
   have hcert := cert_moment_neg
   have hmain_pow : (2 : ℝ) ^ (((1 + γR3) * CA αR3 - ηR3 + γR3 * (ηR3 - TR3)) * (n : ℝ)) ≤
-      (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ)) :=
+      (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ)) :=
     Real.rpow_le_rpow_of_exponent_le (by norm_num) (by nlinarith)
-  calc _ ≤ (2 : ℝ) ^ (-(2 / 100000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((5 / 1000000000 : ℝ) * (n : ℝ)) :=
+  calc _ ≤ (2 : ℝ) ^ (-(5 / 10000000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((1 / 10000000000 : ℝ) * (n : ℝ)) :=
         mul_le_mul hmain_pow hsub (by
           have hI := IA_pos (show 0 < αR3 by unfold αR3; norm_num)
           have hp1 : 0 ≤ 1 + epsR n := by linarith [epsR_pos n]
           positivity) (by positivity)
-    _ = (2 : ℝ) ^ (-(15 / 1000000000 : ℝ) * (n : ℝ)) := by
+    _ = (2 : ℝ) ^ (-(4 / 10000000000 : ℝ) * (n : ℝ)) := by
         rw [← Real.rpow_add (by norm_num)]; congr 1; ring
 
 /-! ## 3. High-Class Signal Threshold (`lem31_sketch_threshold`) -/

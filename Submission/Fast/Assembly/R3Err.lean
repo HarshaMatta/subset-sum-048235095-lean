@@ -2,7 +2,7 @@ import Submission.Fast.HL.R3Top
 import Submission.Fast.Assembly.Top
 
 /-!
-# Error Bound for the LM08-R5 (`0.48235095`) Algorithm (`Assembly/R3Err.lean`)
+# Error Bound for the LM08-R5 (`0.48235089`) Algorithm (`Assembly/R3Err.lean`)
 
 Proves `r3_er_main`: for all large `n`, every `b ≤ 2^(n/2^28)`, and every input `(aN, t)` with
 `aN i, t < 2^b`, the concrete probabilistic program `r3FullRun` (which `r3MainS` executes bit-for-bit)
@@ -29,7 +29,7 @@ private theorem vcQ_mod_tgt {n P Q : ℕ} [NeZero P] [NeZero Q] (c : Fin n → �
 
 open Classical in
 /-- Per-tie-vector prime-averaged error bound for `r3Trun` under `¬ IsoBad` and `¬ l5HighDef`. -/
-theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 28))
+theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 32))
     (hHsErr : ∀ (w P t : ℕ) [NeZero P], P.Prime → 2 ^ Harmonic.L0R3 n < P →
       P ≤ 2 ^ (Harmonic.L0R3 n + k0R3 n) → 4 * n ≤ w → ∀ (wt : Fin n → ℕ),
       E (hsEstProg (w := w) P t wt)
@@ -176,11 +176,11 @@ theorem r3_body_err {n b : ℕ} (hn : 2 ^ 100 ≤ n) (hb : b ≤ 2 ^ (n / 2 ^ 28
     _ = ((n * r3Nv n + 1 : ℕ) : ℝ) * (U_hs n + UES_R3 n) := by simp
 
 open Classical in
-/-- **Master Error Theorem for `LM08-R5` (`0.48235095`)**:
+/-- **Master Error Theorem for `LM08-R5` (`0.48235089`)**:
 Eventually for all `n ≥ N1`, every `b ≤ 2^(n/2^28)`, and every input `(aN, t)` with `aN i, t < 2^b`,
 `r3FullRun` errs with probability at most `1/3`. -/
 theorem r3_er_main :
-    ∃ N1, ∀ n ≥ N1, ∀ {b : ℕ}, b ≤ 2 ^ (n / 2 ^ 28) →
+    ∃ N1, ∀ n ≥ N1, ∀ {b : ℕ}, b ≤ 2 ^ (n / 2 ^ 32) →
       ∀ (aN : ℕ → ℕ) (t : ℕ), (∀ i : Fin n, aN i < 2 ^ b) → t < 2 ^ b →
         E (r3FullRun (w := BigOSpeedrun.SubsetSum.wordLength n b) (n := n) aN t)
           (wrongInd (fun i : Fin n => (aN i.val : ℤ)) (t : ℤ)) ≤ 1 / 3 := by

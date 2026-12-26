@@ -5,7 +5,7 @@ import Submission.Fast.Harmonic.Cert
 import Submission.Fast.Numbers.Asym
 
 /-!
-# Quantitative Rate Certificate for `LM08-R5` (`9647019 / 20000000 = 0.48235095`)
+# Quantitative Rate Certificate for `LM08-R5` (`48235089 / 100000000 = 0.48235089`)
 
 Zero-regime, zero-kink, `dp`-balanced asymmetric `(j₁ ≠ j₂, m₁)` join at `μ = 1/3`
 (`m = n / 3`, `f = n - 3m ∈ {0, 1, 2}`, `e₁ = 0`):
@@ -26,11 +26,11 @@ namespace SS.Fast.Liu5
 
 /-! ## 1. Global `LM08-R5` Bit-Width, Cap, and Active-Layer Predicates -/
 
-/-- Prime bit-width `L0R3 n = ⌊ηR3 * n⌋ + 1` (`ηR3 = 523223091 / 10^9`). -/
-def L0R3 (n : ℕ) : ℕ := 523223091 * n / 1000000000 + 1
+/-- Prime bit-width `L0R3 n = ⌊ηR3 * n⌋ + 1` (`ηR3 = 523223092 / 10^9`). -/
+def L0R3 (n : ℕ) : ℕ := 523223092 * n / 1000000000 + 1
 
 /-- Liu §5 online cap `capR3 n = 2^(⌊TR3 * n⌋ + 1)` (`TR3 = 48235092 / 10^8`). -/
-def capR3 (n : ℕ) : ℕ := 2 ^ (48235092 * n / 100000000 + 1)
+def capR3 (n : ℕ) : ℕ := 2 ^ (482350889 * n / 1000000000 + 1)
 
 /-- Maximum bad-prime weight `sR4 m = 2 * ⌊m / 10⌋ + 8`. -/
 def sR4 (m : ℕ) : ℕ := 2 * (m / 10) + 8
@@ -338,7 +338,7 @@ theorem activeLayerR5_dev (n k : ℕ) (hn : 100000 ≤ n) (hact : activeLayerR5 
 /-- Rounding bounds for `sSumLayer`, `djLayer`, `jBigLayer`, `jSmlLayer`, `j1Layer`, `j2Layer`, `m1Layer`. -/
 private theorem layer_params_approx (m k : ℕ) (hm : 33333 ≤ m) (hdev : 100 * absDiff2 m k ≤ 28 * m) :
     let t : ℝ := (absDiff2 m k : ℝ) / (2 * (m : ℝ))
-    let S : ℝ := (1672194 / 100000000 : ℝ) + 4 * t ^ 2
+    let S : ℝ := (16721939 / 1000000000 : ℝ) + 4 * t ^ 2
     let dj : ℝ := (3961 / 10000 : ℝ) * t
     0 ≤ t ∧ t ≤ 14 / 100 ∧
     (sSumLayer m k : ℝ) ≤ S * (m : ℝ) ∧ S * (m : ℝ) - 2 ≤ (sSumLayer m k : ℝ) ∧
@@ -355,21 +355,21 @@ private theorem layer_params_approx (m k : ℕ) (hm : 33333 ≤ m) (hdev : 100 *
     have hR : (100 : ℝ) * (absDiff2 m k : ℝ) ≤ 28 * (m : ℝ) := by exact_mod_cast hdev
     linarith
   have hd_eq : (absDiff2 m k : ℝ) = 2 * t * (m : ℝ) := by dsimp only [t]; field_simp [hmR.ne']
-  have hS_eq : S * (m : ℝ) = (1672194 * (m : ℝ)) / 100000000 + (absDiff2 m k : ℝ) ^ 2 / (m : ℝ) := by
+  have hS_eq : S * (m : ℝ) = (16721939 * (m : ℝ)) / 1000000000 + (absDiff2 m k : ℝ) ^ 2 / (m : ℝ) := by
     dsimp only [S]; rw [hd_eq]; field_simp [hmR.ne']; ring
   have hdj_eq : dj * (m : ℝ) = (3961 * (absDiff2 m k : ℝ)) / 20000 := by
     dsimp only [dj]; rw [hd_eq]; ring
   have hS_hi : (sSumLayer m k : ℝ) ≤ S * (m : ℝ) := by
     unfold sSumLayer; dsimp only; push_cast; rw [hS_eq]
-    have h1 := Nat.cast_div_le (α := ℝ) (m := 1672194 * m) (n := 100000000)
+    have h1 := Nat.cast_div_le (α := ℝ) (m := 16721939 * m) (n := 1000000000)
     have h2 := Nat.cast_div_le (α := ℝ) (m := absDiff2 m k * absDiff2 m k) (n := m)
     push_cast at h1 h2
     rw [show (absDiff2 m k : ℝ) ^ 2 = (absDiff2 m k : ℝ) * (absDiff2 m k : ℝ) by ring]
     linarith only [h1, h2]
   have hS_lo : S * (m : ℝ) - 2 ≤ (sSumLayer m k : ℝ) := by
     unfold sSumLayer; dsimp only; push_cast; rw [hS_eq]
-    have h1 := Nat.lt_div_mul_add (a := 1672194 * m) (show 0 < 100000000 by norm_num)
-    have h1R : ((1672194 * m : ℕ) : ℝ) < ((1672194 * m / 100000000 : ℕ) : ℝ) * 100000000 + 100000000 := by exact_mod_cast h1
+    have h1 := Nat.lt_div_mul_add (a := 16721939 * m) (show 0 < 1000000000 by norm_num)
+    have h1R : ((16721939 * m : ℕ) : ℝ) < ((16721939 * m / 1000000000 : ℕ) : ℝ) * 1000000000 + 1000000000 := by exact_mod_cast h1
     have h2 := Nat.lt_div_mul_add (a := absDiff2 m k * absDiff2 m k) (show 0 < m by omega)
     have h2R : ((absDiff2 m k * absDiff2 m k : ℕ) : ℝ) < ((absDiff2 m k * absDiff2 m k / m : ℕ) : ℝ) * (m : ℝ) + (m : ℝ) := by exact_mod_cast h2
     push_cast at h1R h2R
@@ -436,7 +436,7 @@ theorem activeLayerR5_params (n k : ℕ) (hn : 100000 ≤ n) (hact : activeLayer
   have hap := layer_params_approx m k hm_ge hdev
   obtain ⟨ht0, ht1, hS_hi, hS_lo, hdj_hi, hdj_lo, hdj_le_S, ⟨hJB_hi, hJB_lo⟩, ⟨hJS_hi, hJS_lo⟩⟩ := hap
   set t : ℝ := (absDiff2 m k : ℝ) / (2 * (m : ℝ))
-  set S : ℝ := (1672194 / 100000000 : ℝ) + 4 * t ^ 2
+  set S : ℝ := (16721939 / 1000000000 : ℝ) + 4 * t ^ 2
   set dj : ℝ := (3961 / 10000 : ℝ) * t
   have hJB_ge_JS : jSmlLayer m k ≤ jBigLayer m k := jSmlLayer_le_jBigLayer m k
   have hdiff_hi : (jBigLayer m k : ℝ) - (jSmlLayer m k : ℝ) ≤ dj * (m : ℝ) + 2 := by linarith
@@ -752,7 +752,7 @@ private theorem rate_branch_le_target (s : ℝ) (hs : s = 1 ∨ s = -1)
     let x := 1 / 2 + s * (1 + 3961 / 10000) * t
     let j := (r0R3 + s * (3961 / 10000) * t + 4 * t ^ 2) / 2
     let jo := (r0R3 - s * (3961 / 10000) * t + 4 * t ^ 2) / 2
-    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 48235089 / 100000000 := by
+    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 4823508885 / 10000000000 := by
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hlog2_hi : Real.log 2 < 0.693148 := log_two_le_693148
   let cj : ℝ := 3961 / 10000
@@ -891,7 +891,7 @@ private theorem rate_branch_le_target (s : ℝ) (hs : s = 1 ∨ s = -1)
   have hres := le_of_second_deriv_le (T := 14 / 100) (c := 1 / 5) (by norm_num) (by norm_num)
     hF_deriv hFp_deriv hFpp_bd ht
   -- Bound `F 0` and `|Fp 0|` directly from `Cert.lean` witnesses!
-  have hF0 : F 0 ≤ 3 * (482350888 / 1000000000 : ℝ) := by
+  have hF0 : F 0 ≤ 3 * (4823508882 / 10000000000 : ℝ) := by
     have hH := cert_r0_binEnt.1
     have hF0_eq : F 0 = 3 / 2 - (binEnt r0R3 - r0R3) / 2 := by
       dsimp only [F, xF, jF, joF]
@@ -905,7 +905,7 @@ private theorem rate_branch_le_target (s : ℝ) (hs : s = 1 ∨ s = -1)
       rw [show (r0R3 / 2) / (1 / 2 : ℝ) = r0R3 by ring]
       ring
     rw [hF0_eq]; unfold r0R3 at hH ⊢; linarith
-  have hFp0_abs : |Fp 0| ≤ 2 / 100000 := by
+  have hFp0_abs : |Fp 0| ≤ 12 / 1000000 := by
     have hl1 := cert_log2_r0
     have hl2 := cert_log2_1r0
     have hFp0_eq : Fp 0 = s * ((1 + cj) * (1 + Real.logb 2 (1 - r0R3)) +
@@ -927,13 +927,13 @@ private theorem rate_branch_le_target (s : ℝ) (hs : s = 1 ∨ s = -1)
     have hs1 : |s| = 1 := by rcases hs with rfl | rfl <;> norm_num
     rw [hs1, one_mul, abs_le]
     dsimp only [cj]; constructor <;> linarith only [hl1.1, hl1.2, hl2.1, hl2.2]
-  have hsq : (Fp 0) ^ 2 ≤ (2 / 100000 : ℝ) ^ 2 := by
+  have hsq : (Fp 0) ^ 2 ≤ (12 / 1000000 : ℝ) ^ 2 := by
     have := abs_le.mp hFp0_abs; nlinarith
   dsimp only [F, xF, jF, joF, cj] at hres hF0
   have hfin : (binEnt (1 / 2 - t) + gEnt (1 / 2 + s * (1 + 3961 / 10000) * t)
       ((r0R3 + s * (3961 / 10000) * t + 4 * t ^ 2) / 2) +
-      (r0R3 - s * (3961 / 10000) * t + 4 * t ^ 2) / 2) ≤ 3 * (48235089 / 100000000 : ℝ) := by
-    have hc : (Fp 0) ^ 2 / (2 * (1 / 5 : ℝ)) ≤ (2 / 100000 : ℝ) ^ 2 / (2 * (1 / 5 : ℝ)) :=
+      (r0R3 - s * (3961 / 10000) * t + 4 * t ^ 2) / 2) ≤ 3 * (4823508885 / 10000000000 : ℝ) := by
+    have hc : (Fp 0) ^ 2 / (2 * (1 / 5 : ℝ)) ≤ (12 / 1000000 : ℝ) ^ 2 / (2 * (1 / 5 : ℝ)) :=
       div_le_div_of_nonneg_right hsq (by norm_num)
     linarith only [hres, hF0, hc]
   linarith only [hfin]
@@ -943,7 +943,7 @@ theorem rateL_le_target {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) (14 / 100)) :
     let x := 1 / 2 + (1 + 3961 / 10000) * t
     let j := (r0R3 + (3961 / 10000) * t + 4 * t ^ 2) / 2
     let jo := (r0R3 - (3961 / 10000) * t + 4 * t ^ 2) / 2
-    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 48235089 / 100000000 := by
+    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 4823508885 / 10000000000 := by
   have h := rate_branch_le_target (s := 1) (Or.inl rfl) (C := 11 / 2) (Klog := -8 * Real.log 2)
     (fun u hu => by
       dsimp only; unfold r0R3
@@ -953,34 +953,34 @@ theorem rateL_le_target {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) (14 / 100)) :
       have hu_eq : u = (14 / 100 : ℝ) * v := by dsimp only [v]; ring
       rw [hu_eq]
       have hid : (11 / 2 : ℝ) * ((1 / 2 + 1 * (1 + 3961 / 10000) * (14 / 100 * v)) *
-            ((1672194 / 100000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2) *
+            ((16721939 / 1000000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2) *
             ((1 / 2 + 1 * (1 + 3961 / 10000) * (14 / 100 * v)) -
-              (1672194 / 100000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2)) -
+              (16721939 / 1000000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2)) -
           ((1 * (3961 / 10000) / 2 + 4 * (14 / 100 * v)) *
             (1 / 2 + 1 * (1 + 3961 / 10000) * (14 / 100 * v)) -
-            (1672194 / 100000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2 *
+            (16721939 / 1000000000 + 1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2 *
               (1 * (1 + 3961 / 10000))) ^ 2 =
-          (3673677204660901452911 / 1000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
-          5 * (3042716976459099557451 / 1000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
-          10 * (1720446957592714669991 / 1000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
-          10 * (687810996249302490531 / 1000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
-          5 * (661506115117538719071 / 1000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
-          (442099121307219055611 / 1000000000000000000000000 : ℝ) * v ^ 5 := by ring
-      linarith [hid, show (0 : ℝ) ≤ (3673677204660901452911 / 1000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
-          5 * (3042716976459099557451 / 1000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
-          10 * (1720446957592714669991 / 1000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
-          10 * (687810996249302490531 / 1000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
-          5 * (661506115117538719071 / 1000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
-          (442099121307219055611 / 1000000000000000000000000 : ℝ) * v ^ 5 by nlinarith only [pow_nonneg hv0 5, pow_nonneg hv1 5, mul_nonneg hv0 (pow_nonneg hv1 4), mul_nonneg (pow_nonneg hv0 2) (pow_nonneg hv1 3), mul_nonneg (pow_nonneg hv0 3) (pow_nonneg hv1 2), mul_nonneg (pow_nonneg hv0 4) hv1]])
+          (1469470567280436742436359 / 400000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
+          5 * (1217086408546177376119619 / 400000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
+          10 * (688178331791911923722879 / 400000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
+          10 * (275123877978257961246139 / 400000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
+          5 * (264601857866281064689399 / 400000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
+          (176838995985494810052659 / 400000000000000000000000000 : ℝ) * v ^ 5 := by ring
+      linarith [hid, show (0 : ℝ) ≤ (1469470567280436742436359 / 400000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
+          5 * (1217086408546177376119619 / 400000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
+          10 * (688178331791911923722879 / 400000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
+          10 * (275123877978257961246139 / 400000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
+          5 * (264601857866281064689399 / 400000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
+          (176838995985494810052659 / 400000000000000000000000000 : ℝ) * v ^ 5 by nlinarith only [pow_nonneg hv0 5, pow_nonneg hv1 5, mul_nonneg hv0 (pow_nonneg hv1 4), mul_nonneg (pow_nonneg hv0 2) (pow_nonneg hv1 3), mul_nonneg (pow_nonneg hv0 3) (pow_nonneg hv1 2), mul_nonneg (pow_nonneg hv0 4) hv1]])
     (fun u hu => by
       dsimp only; unfold r0R3
       have hu0 := hu.1; have hu1 := hu.2
       have hxj : 0 < 1 / 2 + 1 * (1 + 3961 / 10000) * u -
-          (1672194 / 100000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith
-      have hjp : 0 < (1672194 / 100000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith [sq_nonneg u]
-      have hrat : 2 * ((1672194 / 100000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) /
+          (16721939 / 1000000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith
+      have hjp : 0 < (16721939 / 1000000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith [sq_nonneg u]
+      have hrat : 2 * ((16721939 / 1000000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) /
           (1 / 2 + 1 * (1 + 3961 / 10000) * u -
-            (1672194 / 100000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) ≤ (2 : ℝ) ^ (-2 : ℤ) := by
+            (16721939 / 1000000000 + 1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) ≤ (2 : ℝ) ^ (-2 : ℤ) := by
         rw [div_le_iff₀ hxj]; norm_num; nlinarith
       have hlg := Real.log_le_log (by positivity) hrat
       rw [Real.log_zpow] at hlg; push_cast at hlg; linarith)
@@ -992,7 +992,7 @@ theorem rateR_le_target {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) (14 / 100)) :
     let x := 1 / 2 - (1 + 3961 / 10000) * t
     let j := (r0R3 - (3961 / 10000) * t + 4 * t ^ 2) / 2
     let jo := (r0R3 + (3961 / 10000) * t + 4 * t ^ 2) / 2
-    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 48235089 / 100000000 := by
+    (binEnt (1 / 2 - t) + gEnt x j + jo) / 3 ≤ 4823508885 / 10000000000 := by
   have h := rate_branch_le_target (s := -1) (Or.inr rfl) (C := 56 / 5) (Klog := -11 * Real.log 2)
     (fun u hu => by
       dsimp only; unfold r0R3
@@ -1002,35 +1002,35 @@ theorem rateR_le_target {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) (14 / 100)) :
       have hu_eq : u = (14 / 100 : ℝ) * v := by dsimp only [v]; ring
       rw [hu_eq]
       have hid : (56 / 5 : ℝ) * ((1 / 2 + -1 * (1 + 3961 / 10000) * (14 / 100 * v)) *
-            ((1672194 / 100000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2) *
+            ((16721939 / 1000000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2) *
             ((1 / 2 + -1 * (1 + 3961 / 10000) * (14 / 100 * v)) -
-              (1672194 / 100000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2)) -
+              (16721939 / 1000000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2)) -
           ((-1 * (3961 / 10000) / 2 + 4 * (14 / 100 * v)) *
             (1 / 2 + -1 * (1 + 3961 / 10000) * (14 / 100 * v)) -
-            (1672194 / 100000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2 *
+            (16721939 / 1000000000 + -1 * (3961 / 10000) * (14 / 100 * v) + 4 * (14 / 100 * v) ^ 2) / 2 *
               (-1 * (1 + 3961 / 10000))) ^ 2 =
-          (15388827869539336452911 / 1000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
-          5 * (261379138740795139783 / 40000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
-          10 * (5388336810875161544239 / 1000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
-          10 * (6776681477750526721903 / 1000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
-          5 * (5608482194072435147567 / 1000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
-          (239235095620467941231 / 1000000000000000000000000 : ℝ) * v ^ 5 := by ring
-      linarith [hid, show (0 : ℝ) ≤ (15388827869539336452911 / 1000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
-          5 * (261379138740795139783 / 40000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
-          10 * (5388336810875161544239 / 1000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
-          10 * (6776681477750526721903 / 1000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
-          5 * (5608482194072435147567 / 1000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
-          (239235095620467941231 / 1000000000000000000000000 : ℝ) * v ^ 5 by nlinarith only [pow_nonneg hv0 5, pow_nonneg hv1 5, mul_nonneg hv0 (pow_nonneg hv1 4), mul_nonneg (pow_nonneg hv0 2) (pow_nonneg hv1 3), mul_nonneg (pow_nonneg hv0 3) (pow_nonneg hv1 2), mul_nonneg (pow_nonneg hv0 4) hv1]])
+          (6155530557763316257436359 / 400000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
+          5 * (104551636092225573226527 / 16000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
+          10 * (2155334343793040077809991 / 400000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
+          10 * (2710672311251169980476807 / 400000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
+          5 * (2243392691218128520263623 / 400000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
+          (95693934573263178770439 / 400000000000000000000000000 : ℝ) * v ^ 5 := by ring
+      linarith [hid, show (0 : ℝ) ≤ (6155530557763316257436359 / 400000000000000000000000000 : ℝ) * (1 - v) ^ 5 +
+          5 * (104551636092225573226527 / 16000000000000000000000000 : ℝ) * v * (1 - v) ^ 4 +
+          10 * (2155334343793040077809991 / 400000000000000000000000000 : ℝ) * v ^ 2 * (1 - v) ^ 3 +
+          10 * (2710672311251169980476807 / 400000000000000000000000000 : ℝ) * v ^ 3 * (1 - v) ^ 2 +
+          5 * (2243392691218128520263623 / 400000000000000000000000000 : ℝ) * v ^ 4 * (1 - v) +
+          (95693934573263178770439 / 400000000000000000000000000 : ℝ) * v ^ 5 by nlinarith only [pow_nonneg hv0 5, pow_nonneg hv1 5, mul_nonneg hv0 (pow_nonneg hv1 4), mul_nonneg (pow_nonneg hv0 2) (pow_nonneg hv1 3), mul_nonneg (pow_nonneg hv0 3) (pow_nonneg hv1 2), mul_nonneg (pow_nonneg hv0 4) hv1]])
     (fun u hu => by
       dsimp only; unfold r0R3
       have hu0 := hu.1; have hu1 := hu.2
       have hxj : 0 < 1 / 2 + -1 * (1 + 3961 / 10000) * u -
-          (1672194 / 100000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith
-      have hjp : 0 < (1672194 / 100000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by
+          (16721939 / 1000000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by nlinarith
+      have hjp : 0 < (16721939 / 1000000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2 := by
         nlinarith [sq_nonneg (u - 3961 / 80000)]
-      have hrat : 2 * ((1672194 / 100000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) /
+      have hrat : 2 * ((16721939 / 1000000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) /
           (1 / 2 + -1 * (1 + 3961 / 10000) * u -
-            (1672194 / 100000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) ≤ 132 / 934 := by
+            (16721939 / 1000000000 + -1 * (3961 / 10000) * u + 4 * u ^ 2) / 2) ≤ 132 / 934 := by
         rw [div_le_iff₀ hxj]; nlinarith
       have hlg := Real.log_le_log (by positivity) hrat
       have h4pow : ((132 / 934 : ℝ)) ^ 4 ≤ (2 : ℝ) ^ (-11 : ℤ) := by norm_num
@@ -1160,7 +1160,7 @@ private theorem retained_left_le (n k : ℕ) (hn : 100000 ≤ n) (hact : activeL
     let j₁ := j1Layer cfgR3 m k
     let j₂ := j2Layer cfgR3 m k
     (m.choose k : ℝ) * (2 : ℝ) ^ ((n - 3 * m) + m₁ + j₂) / (m₁.choose j₁ : ℝ) ≤
-      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((48235090 / 100000000 : ℝ) * (n : ℝ)) := by
+      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823508885 / 10000000000 : ℝ) * (n : ℝ)) := by
   intro m m₁ j₁ j₂
   have hm_ge : 33333 ≤ m := by show 33333 ≤ n / 3; omega
   have hmR : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
@@ -1172,7 +1172,7 @@ private theorem retained_left_le (n k : ℕ) (hn : 100000 ≤ n) (hact : activeL
   have hap := layer_params_approx m k hm_ge hdev
   obtain ⟨ht0, ht1, _, _, _, _, _, ⟨hJB_hi, hJB_lo⟩, ⟨hJS_hi, hJS_lo⟩⟩ := hap
   set t : ℝ := (absDiff2 m k : ℝ) / (2 * (m : ℝ))
-  set S : ℝ := (1672194 / 100000000 : ℝ) + 4 * t ^ 2
+  set S : ℝ := (16721939 / 1000000000 : ℝ) + 4 * t ^ 2
   set dj : ℝ := (3961 / 10000 : ℝ) * t
   have hkm : k ≤ m := hact.1
   have hk_pos : 0 < k := by
@@ -1241,11 +1241,11 @@ private theorem retained_left_le (n k : ℕ) (hn : 100000 ≤ n) (hact : activeL
   have hn1_ge1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ n + 1 by omega)
   have hpoly : ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 9 := le_self_pow₀ hn1_ge1 (by norm_num)
   suffices hexp : (m : ℝ) * binEnt (1 / 2 - t) + gEnt (m₁ : ℝ) (j₁ : ℝ) + (j₂ : ℝ) ≤
-      38 + (48235090 / 100000000 : ℝ) * (n : ℝ) by
+      38 + (4823508885 / 10000000000 : ℝ) * (n : ℝ) by
     calc ((n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (2 + (m : ℝ) * binEnt (1 / 2 - t) + gEnt (m₁ : ℝ) (j₁ : ℝ) + (j₂ : ℝ))
-        ≤ ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ (40 + (48235090 / 100000000 : ℝ) * (n : ℝ)) :=
+        ≤ ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ (40 + (4823508885 / 10000000000 : ℝ) * (n : ℝ)) :=
           mul_le_mul hpoly (rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)) (by positivity) (by positivity)
-      _ = (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((48235090 / 100000000 : ℝ) * (n : ℝ)) := by
+      _ = (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823508885 / 10000000000 : ℝ) * (n : ℝ)) := by
           rw [rpow_add (by norm_num)]; ring
   -- Scale `gEnt` by `1 / m` and apply `gEnt_sub_le` + `rateL_le_target` / `rateR_le_target`!
   have hg_scale : ∀ x j : ℝ, 0 < x → 0 < j → 0 < x - j →
@@ -1287,10 +1287,10 @@ private theorem retained_left_le (n k : ℕ) (hn : 100000 ≤ n) (hact : activeL
     have hrate := rateL_le_target ⟨ht0, ht1⟩
     dsimp only at hrate
     have hrate_m : (m : ℝ) * binEnt (1 / 2 - t) + (m : ℝ) * gEnt xS jS + joS * (m : ℝ) ≤
-        3 * (48235089 / 100000000 : ℝ) * (m : ℝ) := by
+        3 * (4823508885 / 10000000000 : ℝ) * (m : ℝ) := by
       have hjS_eq : jS = (r0R3 + 3961 / 10000 * t + 4 * t ^ 2) / 2 := by dsimp only [jS, S, dj]; unfold r0R3; ring
       have hjoS_eq : joS = (r0R3 - 3961 / 10000 * t + 4 * t ^ 2) / 2 := by dsimp only [joS, S, dj]; unfold r0R3; ring
-      have h1 : binEnt (1 / 2 - t) + gEnt xS jS + joS ≤ 3 * (48235089 / 100000000 : ℝ) := by
+      have h1 : binEnt (1 / 2 - t) + gEnt xS jS + joS ≤ 3 * (4823508885 / 10000000000 : ℝ) := by
         rw [hjS_eq, hjoS_eq]; dsimp only [xS]; linarith only [hrate]
       have h2 := mul_le_mul_of_nonneg_right h1 hmR.le
       linarith only [h2]
@@ -1331,10 +1331,10 @@ private theorem retained_left_le (n k : ℕ) (hn : 100000 ≤ n) (hact : activeL
     have hrate := rateR_le_target ⟨ht0, ht1⟩
     dsimp only at hrate
     have hrate_m : (m : ℝ) * binEnt (1 / 2 - t) + (m : ℝ) * gEnt xS jS + joS * (m : ℝ) ≤
-        3 * (48235089 / 100000000 : ℝ) * (m : ℝ) := by
+        3 * (4823508885 / 10000000000 : ℝ) * (m : ℝ) := by
       have hjS_eq : jS = (r0R3 - 3961 / 10000 * t + 4 * t ^ 2) / 2 := by dsimp only [jS, S, dj]; unfold r0R3; ring
       have hjoS_eq : joS = (r0R3 + 3961 / 10000 * t + 4 * t ^ 2) / 2 := by dsimp only [joS, S, dj]; unfold r0R3; ring
-      have h1 : binEnt (1 / 2 - t) + gEnt xS jS + joS ≤ 3 * (48235089 / 100000000 : ℝ) := by
+      have h1 : binEnt (1 / 2 - t) + gEnt xS jS + joS ≤ 3 * (4823508885 / 10000000000 : ℝ) := by
         rw [hjS_eq, hjoS_eq]; dsimp only [xS]; linarith only [hrate]
       have h2 := mul_le_mul_of_nonneg_right h1 hmR.le
       linarith only [h2]
@@ -1351,9 +1351,9 @@ theorem activeLayerR5_retained_core (n k : ℕ) (hn : 100000 ≤ n) (hact : acti
     let e₁ := e1Layer cfgR3 n m k
     let e₂ := (n - 3 * m) - e₁
     (m.choose k : ℝ) * (2 : ℝ) ^ (e₁ + m₁ + j₂) / (m₁.choose j₁ : ℝ) ≤
-      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((48235090 / 100000000 : ℝ) * (n : ℝ)) ∧
+      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823508885 / 10000000000 : ℝ) * (n : ℝ)) ∧
     (m.choose k : ℝ) * (2 : ℝ) ^ (e₂ + m₂ + j₁) / (m₂.choose j₂ : ℝ) ≤
-      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((48235090 / 100000000 : ℝ) * (n : ℝ)) := by
+      (2 : ℝ) ^ (40 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823508885 / 10000000000 : ℝ) * (n : ℝ)) := by
   intro m m₁ m₂ j₁ j₂ e₁ e₂
   have he1 : e₁ = 0 := rfl
   have he2 : e₂ = n - 3 * m := by simp [e₂, he1]
@@ -1425,21 +1425,21 @@ theorem activeLayerR5_retained_core (n k : ℕ) (hn : 100000 ≤ n) (hact : acti
 
 /-! ## 6. Concrete `Small` Decay of All Four Liu §5 `LM08-R5` Error Terms -/
 
-noncomputable def BmaxR3 (n : ℕ) : ℝ := 32 * (n : ℝ) * (2 : ℝ) ^ ((1 / 2 ^ 28 : ℝ) * (n : ℝ))
+noncomputable def BmaxR3 (n : ℕ) : ℝ := 32 * (n : ℝ) * (2 : ℝ) ^ ((1 / 2 ^ 32 : ℝ) * (n : ℝ))
 
 noncomputable def U_badP_R3 (n : ℕ) : ℝ :=
   (n + 1 : ℝ) * (2 : ℝ) ^ (60 : ℝ) * (2 : ℝ) ^ ((32 / 100 : ℝ) * (n : ℝ)) * BmaxR3 n *
-    (2 : ℝ) ^ (-(523223091 / 1000000000 : ℝ) * (n : ℝ))
+    (2 : ℝ) ^ (-(523223092 / 1000000000 : ℝ) * (n : ℝ))
 
 noncomputable def U_miss_R3 (n : ℕ) : ℝ := (2 : ℝ) ^ (-(n : ℝ))
 
 noncomputable def U_ret_R3 (n : ℕ) : ℝ :=
   (2 : ℝ) ^ (60 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 12 *
-    (2 : ℝ) ^ ((48235090 / 100000000 - 48235092 / 100000000 : ℝ) * (n : ℝ))
+    (2 : ℝ) ^ ((4823508885 / 10000000000 - 482350889 / 1000000000 : ℝ) * (n : ℝ))
 
 noncomputable def U_pair_R3 (n : ℕ) : ℝ :=
   (2 : ℝ) ^ (20 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 4 * BmaxR3 n *
-    (2 : ℝ) ^ ((48235090 / 100000000 - 48235092 / 100000000 : ℝ) * (n : ℝ))
+    (2 : ℝ) ^ ((4823508885 / 10000000000 - 482350889 / 1000000000 : ℝ) * (n : ℝ))
 
 noncomputable def UES_R3 (n : ℕ) : ℝ := U_badP_R3 n + U_miss_R3 n + U_ret_R3 n + U_pair_R3 n
 
@@ -1450,14 +1450,14 @@ theorem small_UES_R3 : Small (fun n => ((30 * n ^ 2 + 1 : ℕ) : ℝ) * UES_R3 n
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
     refine ⟨by positivity, ?_⟩
     simp only [pow_one, zero_mul, rpow_zero, mul_one]; push_cast; linarith
-  have bB : Bd BmaxR3 32 1 (1 / 2 ^ 28) := by
-    refine bd_of 32 1 (1 / 2 ^ 28) ?_
+  have bB : Bd BmaxR3 32 1 (1 / 2 ^ 32) := by
+    refine bd_of 32 1 (1 / 2 ^ 32) ?_
     filter_upwards [eventually_ge_atTop 1] with n _
     refine ⟨by unfold BmaxR3; positivity, ?_⟩
     unfold BmaxR3; simp [pow_one]
-  have b_badP : Bd U_badP_R3 (2 * 2 ^ 60 * 32) 2 (32 / 100 + 1 / 2 ^ 28 + -(523223091 / 1000000000)) := by
+  have b_badP : Bd U_badP_R3 (2 * 2 ^ 60 * 32) 2 (32 / 100 + 1 / 2 ^ 32 + -(523223092 / 1000000000)) := by
     have h := (((bN1.mul (bd_const ((2 : ℝ) ^ (60 : ℝ)) (by positivity))).mul
-      (bd_exp (32 / 100))).mul bB).mul (bd_exp (-(523223091 / 1000000000)))
+      (bd_exp (32 / 100))).mul bB).mul (bd_exp (-(523223092 / 1000000000)))
     refine (h.mono ?_).weaken (by norm_num) (by omega) (by norm_num)
     filter_upwards [eventually_ge_atTop 1] with n _
     refine ⟨by unfold U_badP_R3 BmaxR3; positivity, le_of_eq ?_⟩
@@ -1482,18 +1482,18 @@ theorem small_UES_R3 : Small (fun n => ((30 * n ^ 2 + 1 : ℕ) : ℝ) * UES_R3 n
     refine (h.mono ?_).weaken (by norm_num) (by omega) (by norm_num)
     filter_upwards [eventually_ge_atTop 1] with n _
     exact ⟨by positivity, le_of_eq (by ring)⟩
-  have b_ret : Bd U_ret_R3 (2 ^ 60 * 2 ^ 12) 12 (48235090 / 100000000 - 48235092 / 100000000) := by
+  have b_ret : Bd U_ret_R3 (2 ^ 60 * 2 ^ 12) 12 (4823508885 / 10000000000 - 482350889 / 1000000000) := by
     have h := ((bd_const ((2 : ℝ) ^ (60 : ℝ)) (by positivity)).mul bN12).mul
-      (bd_exp (48235090 / 100000000 - 48235092 / 100000000))
+      (bd_exp (4823508885 / 10000000000 - 482350889 / 1000000000))
     refine (h.mono ?_).weaken (by norm_num) (by omega) (by norm_num)
     filter_upwards [eventually_ge_atTop 1] with n _
     refine ⟨by unfold U_ret_R3; positivity, le_of_eq ?_⟩
     unfold U_ret_R3; ring
   have b_pair : Bd U_pair_R3 (2 ^ 20 * 2 ^ 4 * 32) 5
-      (1 / 2 ^ 28 + (48235090 / 100000000 - 48235092 / 100000000)) := by
+      (1 / 2 ^ 32 + (4823508885 / 10000000000 - 482350889 / 1000000000)) := by
     have h := (((bd_const ((2 : ℝ) ^ (20 : ℝ)) (by positivity)).mul
       (bN1.mul (bN1.mul (bN1.mul bN1)))).mul bB).mul
-      (bd_exp (48235090 / 100000000 - 48235092 / 100000000))
+      (bd_exp (4823508885 / 10000000000 - 482350889 / 1000000000))
     refine (h.mono ?_).weaken (by norm_num) (by omega) (by norm_num)
     filter_upwards [eventually_ge_atTop 1] with n _
     refine ⟨by unfold U_pair_R3 BmaxR3; positivity, le_of_eq ?_⟩
