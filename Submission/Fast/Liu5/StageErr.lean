@@ -166,46 +166,46 @@ private theorem sum_flatMap_replicate (L : List ℕ) (f : ℕ → ℝ) (g : ℕ 
       List.sum_replicate, nsmul_eq_mul, List.map_cons, List.sum_cons, ih]
 
 private theorem hL0_denom_R3 {n : ℕ} (hn : 100000 ≤ n) :
-    (2 : ℝ) ^ ((52323388 / 100000000 : ℝ) * (n : ℝ) - 1) ≤ ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2)) := by
+    (2 : ℝ) ^ ((52323328 / 100000000 : ℝ) * (n : ℝ) - 1) ≤ ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2)) := by
   have hL0_ge : 2 ≤ Liu5.L0R3 n := by unfold Liu5.L0R3; omega
-  have hL0_gt : (52323388 / 100000000 : ℝ) * (n : ℝ) ≤ (Liu5.L0R3 n : ℝ) := by
+  have hL0_gt : (52323328 / 100000000 : ℝ) * (n : ℝ) ≤ (Liu5.L0R3 n : ℝ) := by
     unfold Liu5.L0R3
-    have hlt := Nat.lt_div_mul_add (a := 52323388 * n) (show 0 < 100000000 by norm_num)
-    have hR : ((52323388 * n : ℕ) : ℝ) < ((52323388 * n / 100000000 : ℕ) : ℝ) * 100000000 + 100000000 := by exact_mod_cast hlt
+    have hlt := Nat.lt_div_mul_add (a := 52323328 * n) (show 0 < 100000000 by norm_num)
+    have hR : ((52323328 * n : ℕ) : ℝ) < ((52323328 * n / 100000000 : ℕ) : ℝ) * 100000000 + 100000000 := by exact_mod_cast hlt
     push_cast at hR ⊢; linarith
   have hL0_big : (2 : ℝ) ≤ Liu5.L0R3 n := by exact_mod_cast hL0_ge
   have h2L0_ge : (4 : ℝ) ≤ (2 : ℝ) ^ Liu5.L0R3 n := by
     calc (4 : ℝ) = (2 : ℝ) ^ 2 := by norm_num
       _ ≤ (2 : ℝ) ^ Liu5.L0R3 n := pow_le_pow_right₀ (by norm_num) hL0_ge
-  calc (2 : ℝ) ^ ((52323388 / 100000000 : ℝ) * (n : ℝ) - 1)
-      = (2 : ℝ) ^ ((52323388 / 100000000 : ℝ) * (n : ℝ)) / 2 := by rw [rpow_sub (by norm_num), rpow_one]
+  calc (2 : ℝ) ^ ((52323328 / 100000000 : ℝ) * (n : ℝ) - 1)
+      = (2 : ℝ) ^ ((52323328 / 100000000 : ℝ) * (n : ℝ)) / 2 := by rw [rpow_sub (by norm_num), rpow_one]
     _ ≤ (2 : ℝ) ^ (Liu5.L0R3 n : ℝ) / 2 := div_le_div_of_nonneg_right (rpow_le_rpow_of_exponent_le (by norm_num) hL0_gt) (by norm_num)
     _ = (2 : ℝ) ^ Liu5.L0R3 n / 2 := by rw [rpow_natCast]
     _ ≤ (Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2) := by nlinarith
 
 private theorem hfracB_R3 {n B : ℕ} (hn : 100000 ≤ n) (hBmax : (B : ℝ) ≤ BmaxR3 n) :
     (B : ℝ) / ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2)) ≤
-      BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ)) := by
+      BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ)) := by
   have h1 : (B : ℝ) / ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2)) ≤
-      BmaxR3 n / (2 : ℝ) ^ ((52323388 / 100000000 : ℝ) * (n : ℝ) - 1) :=
+      BmaxR3 n / (2 : ℝ) ^ ((52323328 / 100000000 : ℝ) * (n : ℝ) - 1) :=
     div_le_div₀ (by unfold BmaxR3; positivity) hBmax (by positivity) (hL0_denom_R3 hn)
   refine h1.trans (le_of_eq ?_)
   rw [div_eq_mul_inv, ← rpow_neg (by norm_num),
-      show -((52323388 / 100000000 : ℝ) * (n : ℝ) - 1) = (1 : ℝ) + -(52323388 / 100000000 : ℝ) * (n : ℝ) by ring,
+      show -((52323328 / 100000000 : ℝ) * (n : ℝ) - 1) = (1 : ℝ) + -(52323328 / 100000000 : ℝ) * (n : ℝ) by ring,
       rpow_add (by norm_num), mul_assoc]
 
-private theorem hcap_ge_R3 (n : ℕ) : (2 : ℝ) ^ ((4823597 / 10000000 : ℝ) * (n : ℝ)) ≤ (capR3 n : ℝ) := by
+private theorem hcap_ge_R3 (n : ℕ) : (2 : ℝ) ^ ((4823592 / 10000000 : ℝ) * (n : ℝ)) ≤ (capR3 n : ℝ) := by
   unfold capR3; push_cast; rw [← rpow_natCast]
   refine rpow_le_rpow_of_exponent_le (by norm_num) ?_
-  have hlt := Nat.lt_div_mul_add (a := 4823597 * n) (show 0 < 10000000 by norm_num)
-  have hR : ((4823597 * n : ℕ) : ℝ) < ((4823597 * n / 10000000 : ℕ) : ℝ) * 10000000 + 10000000 := by exact_mod_cast hlt
+  have hlt := Nat.lt_div_mul_add (a := 4823592 * n) (show 0 < 10000000 by norm_num)
+  have hR : ((4823592 * n : ℕ) : ℝ) < ((4823592 * n / 10000000 : ℕ) : ℝ) * 10000000 + 10000000 := by exact_mod_cast hlt
   push_cast at hR ⊢; linarith
 
 private theorem hR_le_R3 {n NM k : ℕ} (hn : 100000 ≤ n) (hk : k ∈ l5ActiveLayersR3 n NM) :
     (trialsLayer n (mBlockR4 n) k NM : ℝ) ≤
       65 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((mBlockR4 n).choose k : ℝ) / (NM : ℝ) := by
   let m := mBlockR4 n
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   simp only [l5ActiveLayersR3, List.mem_filter, List.mem_range, decide_eq_true_eq] at hk
   change k < m + 1 ∧ NM ≤ (m + 1) * m.choose k at hk
   unfold trialsLayer
@@ -232,7 +232,7 @@ private theorem hRecCards_R3 (cfg : Liu5Cfg) {n k : ℕ} (hn : 100000 ≤ n) (wt
     (l5LeftRecs cfg wt bp m k M₁).card ≤ NM * 2 ^ (e₁ + m₁ + j₂) * m₂.choose j₂ ∧
     (l5RightRecs cfg wt bp m k M₁).card ≤ NM * 2 ^ (e₂ + m₂ + j₁) * m₁.choose j₁ := by
   intro m bp NM m₁ m₂ j₁ j₂ e₁ e₂
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 wt
   obtain ⟨hM₁sub, hM₁card⟩ := mem_powersetCard.mp hM₁
@@ -283,7 +283,7 @@ theorem l5BadPrime_R3_le (rc : RegCert) (hrc : checkRegCert rc = true) {n : ℕ}
       U_badP_R3 n := by
   intro m bp
   have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hL0_ge : 2 ≤ Liu5.L0R3 n := by unfold Liu5.L0R3; omega
   have hbp := bpOf_props hm3 wt
@@ -342,7 +342,7 @@ theorem l5BadPrime_R3_le (rc : RegCert) (hrc : checkRegCert rc = true) {n : ℕ}
       have : sR4 rc m + 1 ≤ n + 1 := by omega
       exact_mod_cast this
     have hm_hi : (m : ℝ) ≤ μR3 * (n : ℝ) := by
-      unfold μR3; rw [hm_eq]; have := Nat.cast_div_le (α := ℝ) (m := 32879 * n) (n := 100000); push_cast at this; linarith
+      unfold μR3; rw [hm_eq]; have := Nat.cast_div_le (α := ℝ) (m := 32907 * n) (n := 100000); push_cast at this; linarith
     have hs_lo : 2 * rc.ρ * (m : ℝ) - 2 ≤ (sR4 rc m : ℝ) := by
       unfold sR4 RegCert.ρ
       have hlt := Nat.lt_div_mul_add (a := rc.ρNum * m) (show 0 < 1000000 by norm_num)
@@ -378,13 +378,13 @@ theorem l5BadPrime_R3_le (rc : RegCert) (hrc : checkRegCert rc = true) {n : ℕ}
   have h59 : (2 : ℝ) ^ (58 : ℝ) * (2 : ℝ) ^ (1 : ℝ) ≤ (2 : ℝ) ^ (60 : ℝ) := by
     rw [← rpow_add (by norm_num)]; exact rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
   have hre : ((n : ℝ) + 1) * (2 : ℝ) ^ (58 : ℝ) * (2 : ℝ) ^ ((20 / 100 : ℝ) * (n : ℝ)) *
-      (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) =
+      (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) =
       ((2 : ℝ) ^ (58 : ℝ) * (2 : ℝ) ^ (1 : ℝ)) * (((n : ℝ) + 1) * (2 : ℝ) ^ ((20 / 100 : ℝ) * (n : ℝ)) *
-        BmaxR3 n * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) := by ring
+        BmaxR3 n * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) := by ring
   have hre2 : ((n : ℝ) + 1) * (2 : ℝ) ^ (60 : ℝ) * (2 : ℝ) ^ ((20 / 100 : ℝ) * (n : ℝ)) *
-      BmaxR3 n * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ)) =
+      BmaxR3 n * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ)) =
       (2 : ℝ) ^ (60 : ℝ) * (((n : ℝ) + 1) * (2 : ℝ) ^ ((20 / 100 : ℝ) * (n : ℝ)) *
-        BmaxR3 n * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) := by ring
+        BmaxR3 n * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) := by ring
   rw [hre, hre2]
   exact mul_le_mul_of_nonneg_right h59 (by unfold BmaxR3; positivity)
 
@@ -434,7 +434,7 @@ private theorem l5Miss_single_trial_ge (rc : RegCert) (hrc : checkRegCert rc = t
     have h1 := one_sub_one_sub_pow_le (x := (1 / 2 : ℝ) ^ (n ^ 2)) (by positivity)
       (pow_le_one₀ (by norm_num) (by norm_num)) (m₁ + 2)
     have h2n : 2 * (m₁ + 2) ≤ 2 ^ (n ^ 2) := by
-      have hm_le : m ≤ n := by show 32879 * n / 100000 ≤ n; omega
+      have hm_le : m ≤ n := by show 32907 * n / 100000 ≤ n; omega
       have hm1_le : m₁ ≤ m := hpar.1
       have hle1 : 2 * (m₁ + 2) ≤ 2 * (n + 2) := by omega
       have hle2 : 2 * (n + 2) ≤ 2 ^ n := by
@@ -538,7 +538,7 @@ theorem l5Miss_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
   obtain ⟨hPrime, hPlo, _⟩ := mem_primeSet hPm
   have hP2 : 2 ≤ P := hPrime.two_le
   have : Fact P.Prime := ⟨hPrime⟩
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 wt
   have hM_eq : bp.M = blockFin n m (bpMIdx n m wt) := bpOf_M_eq n m wt
@@ -729,7 +729,7 @@ theorem l5Retained_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
   intro cfg m bp NM
   obtain ⟨hPrime, hPlo, _⟩ := mem_primeSet hPm
   have hP2 : 2 ≤ P := hPrime.two_le
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hM_eq : bp.M = blockFin n m (bpMIdx n m wt) := bpOf_M_eq n m wt
   have hr_lt : bpMIdx n m wt < 3 := bpMIdx_lt n m wt
@@ -746,7 +746,7 @@ theorem l5Retained_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
           od.elim 0 fun d =>
             ((l5RetLeft cfg wt P bp m k (shiftSub n m (bpMIdx n m wt) d.1) ((d.2.1 + 1 : ℕ) : ZMod P) (d.2.2 : ZMod P)).card : ℝ) +
             ((l5RetRight cfg wt P t bp m k (shiftSub n m (bpMIdx n m wt) d.1) ((d.2.1 + 1 : ℕ) : ZMod P) (d.2.2 : ZMod P)).card : ℝ)) ≤
-      260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by
+      260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by
     intro k hk
     have hact : activeLayerReg rc n k := by
       simp only [l5ActiveLayersR3, List.mem_filter, List.mem_range, decide_eq_true_eq] at hk
@@ -845,13 +845,13 @@ theorem l5Retained_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
             ((2 : ℝ) ^ (e₁ + m₁ + j₂)) (m₁.choose j₁ : ℝ)
             ((2 : ℝ) ^ (e₂ + m₂ + j₁)) (m₂.choose j₂ : ℝ) hNM_posR.ne'
       _ ≤ 130 * ((n + 1 : ℕ) : ℝ) ^ 2 *
-            (2 * ((2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)))) := by
+            (2 * ((2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)))) := by
           have hrc1 : (m.choose k : ℝ) * (2 : ℝ) ^ (e₁ + m₁ + j₂) / (m₁.choose j₁ : ℝ) ≤
-              (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := hret_core.1
+              (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := hret_core.1
           have hrc2 : (m.choose k : ℝ) * (2 : ℝ) ^ (e₂ + m₂ + j₁) / (m₂.choose j₂ : ℝ) ≤
-              (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := hret_core.2
+              (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 9 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := hret_core.2
           exact mul_le_mul_of_nonneg_left (by linarith [hrc1, hrc2]) (mul_nonneg (by norm_num) (sq_nonneg _))
-      _ = 260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by ring
+      _ = 260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by ring
   have hlen_act : ((l5ActiveLayersR3 n NM).length : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
     have h1 : (l5ActiveLayersR3 n NM).length ≤ m + 1 := by
       unfold l5ActiveLayersR3; exact (List.length_filter_le _ _).trans (by rw [List.length_range])
@@ -860,19 +860,19 @@ theorem l5Retained_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
   have hsum_act := list_sum_le_const (l5ActiveLayersR3 n NM) _ _ hlayer_ret
   refine hsum_act.trans ?_
   have hmul_len := mul_le_mul_of_nonneg_right hlen_act (by positivity :
-    (0 : ℝ) ≤ 260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)))
+    (0 : ℝ) ≤ 260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)))
   refine hmul_len.trans ?_
   have h260 : (260 : ℝ) * (2 : ℝ) ^ (30 : ℝ) ≤ (2 : ℝ) ^ (50 : ℝ) := by norm_num
-  have hexp_mul : (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) =
-      (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((4823597 / 10000000 : ℝ) * (n : ℝ)) := by
+  have hexp_mul : (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) =
+      (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((4823592 / 10000000 : ℝ) * (n : ℝ)) := by
     rw [← rpow_add (by norm_num)]; congr 1; ring
   unfold U_ret_R3
-  calc ((n + 1 : ℕ) : ℝ) * (260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)))
+  calc ((n + 1 : ℕ) : ℝ) * (260 * (2 : ℝ) ^ (30 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 11 * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)))
       = (260 * (2 : ℝ) ^ (30 : ℝ)) * (((n + 1 : ℕ) : ℝ) ^ 12 *
-          (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((4823597 / 10000000 : ℝ) * (n : ℝ))) := by
+          (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) * (2 : ℝ) ^ ((4823592 / 10000000 : ℝ) * (n : ℝ))) := by
         rw [hexp_mul]; ring
     _ ≤ (2 : ℝ) ^ (50 : ℝ) * (((n + 1 : ℕ) : ℝ) ^ 12 *
-          (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) * (capR3 n : ℝ)) := by
+          (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) * (capR3 n : ℝ)) := by
         exact mul_le_mul h260 (mul_le_mul_of_nonneg_left hcap_ge (by positivity)) (by positivity) (by positivity)
     _ = _ := by ring
 
@@ -923,7 +923,7 @@ private theorem l5Pairs_per_M1_le (cfg : Liu5Cfg) {n : ℕ} (hn : 100000 ≤ n) 
       ((NM : ℝ) * (NM : ℝ) * (2 : ℝ) ^ (n - 2 * m + j₁ + j₂)) *
         (2 * ((B : ℝ) / ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2)))) := by
   intro m j₁ j₂
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hL0_ge : 2 ≤ Liu5.L0R3 n := by unfold Liu5.L0R3; omega
   set m₁ := m1Layer cfg m k
@@ -1013,7 +1013,7 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
       U_pair_R3 n := by
   intro cfg m bp NM
   have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hL0_ge : 2 ≤ Liu5.L0R3 n := by unfold Liu5.L0R3; omega
   have hbp := bpOf_props hm3 wt
@@ -1083,7 +1083,7 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
   have hlayer_pair : ∀ k ∈ l5ActiveLayersR3 n NM,
       (trialsLayer n m k NM : ℝ) * avg (primeSet (Liu5.L0R3 n) k0) (fun P => pairUnif P k) ≤
         130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n *
-          (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by
+          (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by
     intro k hk
     have hact : activeLayerReg rc n k := by
       simp only [l5ActiveLayersR3, List.mem_filter, List.mem_range, decide_eq_true_eq] at hk
@@ -1161,7 +1161,7 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
         have h2 := Nat.cast_div_le (α := ℝ) (m := rc.ρNum * m) (n := 1000000)
         unfold RegCert.ρ; push_cast at h1 h2 ⊢; linarith
       have hm_hi : (m : ℝ) ≤ μR3 * (n : ℝ) := by
-        unfold μR3; rw [hm_eq]; have := Nat.cast_div_le (α := ℝ) (m := 32879 * n) (n := 100000); push_cast at this; linarith
+        unfold μR3; rw [hm_eq]; have := Nat.cast_div_le (α := ℝ) (m := 32907 * n) (n := 100000); push_cast at this; linarith
       have hρ0 : (0 : ℝ) ≤ rc.ρ := by unfold RegCert.ρ; positivity
       have hρm : rc.ρ * (m : ℝ) ≤ μR3 * rc.ρ * (n : ℝ) := by
         have := mul_le_mul_of_nonneg_left hm_hi hρ0
@@ -1190,20 +1190,20 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
           halgP ((n + 1 : ℕ) : ℝ) (NM : ℝ) (m.choose k : ℝ) ((2 : ℝ) ^ (n - 2 * m + j₁ + j₂))
             ((B : ℝ) / ((Liu5.L0R3 n : ℝ) * ((2 : ℝ) ^ Liu5.L0R3 n - 2))) hNM_posR.ne'
       _ ≤ 130 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((2 : ℝ) ^ m * (2 : ℝ) ^ (m - rc.dLoNum * n / 1000000) * (2 : ℝ) ^ (n - 2 * m + j₁ + j₂)) *
-            (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) := by
+            (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) := by
           refine mul_le_mul (mul_le_mul_of_nonneg_left ?_ (mul_nonneg (by norm_num) (sq_nonneg _)))
             (hfracB_R3 hn hBmax) hB0 (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _))
               (mul_nonneg (mul_nonneg (by positivity) (by positivity)) (by positivity)))
           exact mul_le_mul_of_nonneg_right (mul_le_mul hCk_le hNM_leR (Nat.cast_nonneg _) (by positivity)) (by positivity)
       _ ≤ 130 * ((n + 1 : ℕ) : ℝ) ^ 2 * ((2 : ℝ) ^ (5 : ℝ) * (2 : ℝ) ^ ((1 - rc.dLo + μR3 * rc.ρ : ℝ) * (n : ℝ))) *
-            (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) := by
+            (BmaxR3 n * (2 : ℝ) ^ (1 : ℝ) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) := by
           exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_n (by positivity)) (by unfold BmaxR3; positivity)
       _ ≤ 130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n *
-            (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by
+            (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by
           have h51 : (2 : ℝ) ^ (5 : ℝ) * (2 : ℝ) ^ (1 : ℝ) = (2 : ℝ) ^ (6 : ℝ) := by
             rw [← rpow_add (by norm_num)]; norm_num
-          have he : (2 : ℝ) ^ ((1 - rc.dLo + μR3 * rc.ρ : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ)) ≤
-              (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by
+          have he : (2 : ℝ) ^ ((1 - rc.dLo + μR3 * rc.ρ : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ)) ≤
+              (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by
             rw [← rpow_add (by norm_num)]
             refine rpow_le_rpow_of_exponent_le (by norm_num) ?_
             have hPair' := hs.hPair
@@ -1212,8 +1212,8 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
             have hPair_n := mul_le_mul_of_nonneg_right hPair' hn0
             linarith only [hPair_n]
           calc _ = 130 * ((2 : ℝ) ^ (5 : ℝ) * (2 : ℝ) ^ (1 : ℝ)) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n *
-                ((2 : ℝ) ^ ((1 - rc.dLo + μR3 * rc.ρ : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(52323388 / 100000000 : ℝ) * (n : ℝ))) := by ring
-            _ ≤ 130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n * (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) := by
+                ((2 : ℝ) ^ ((1 - rc.dLo + μR3 * rc.ρ : ℝ) * (n : ℝ)) * (2 : ℝ) ^ (-(52323328 / 100000000 : ℝ) * (n : ℝ))) := by ring
+            _ ≤ 130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n * (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) := by
               rw [h51]; exact mul_le_mul_of_nonneg_left he (by unfold BmaxR3; positivity)
   have hlen_act : ((l5ActiveLayersR3 n NM).length : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
     have h1 : (l5ActiveLayersR3 n NM).length ≤ m + 1 := by
@@ -1224,7 +1224,7 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
   refine hsum_act.trans ?_
   have hmul_len := mul_le_mul_of_nonneg_right hlen_act (by unfold BmaxR3; positivity :
     (0 : ℝ) ≤ 130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n *
-      (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)))
+      (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)))
   refine hmul_len.trans ?_
   have h130 : (130 : ℝ) * (2 : ℝ) ^ (6 : ℝ) ≤ (2 : ℝ) ^ (20 : ℝ) := by norm_num
   have hn1_ge1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast (show 1 ≤ n + 1 by omega)
@@ -1232,19 +1232,19 @@ theorem l5Pairs_R3_le (rc : RegCert) (hrc : checkRegCert rc = true)
     calc ((n + 1 : ℕ) : ℝ) ^ 3 = ((n + 1 : ℕ) : ℝ) ^ 3 * 1 := (mul_one _).symm
       _ ≤ ((n + 1 : ℕ) : ℝ) ^ 3 * ((n + 1 : ℕ) : ℝ) := mul_le_mul_of_nonneg_left hn1_ge1 (by positivity)
       _ = ((n + 1 : ℕ) : ℝ) ^ 4 := by ring
-  have hexp_mul : (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)) =
-      (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) *
-        (2 : ℝ) ^ ((4823597 / 10000000 : ℝ) * (n : ℝ)) := by
+  have hexp_mul : (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)) =
+      (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) *
+        (2 : ℝ) ^ ((4823592 / 10000000 : ℝ) * (n : ℝ)) := by
     rw [← rpow_add (by norm_num)]; congr 1; ring
   unfold U_pair_R3
   calc ((n + 1 : ℕ) : ℝ) * (130 * (2 : ℝ) ^ (6 : ℝ) * ((n + 1 : ℕ) : ℝ) ^ 2 * BmaxR3 n *
-          (2 : ℝ) ^ ((4823595 / 10000000 : ℝ) * (n : ℝ)))
+          (2 : ℝ) ^ ((4823590 / 10000000 : ℝ) * (n : ℝ)))
       = (130 * (2 : ℝ) ^ (6 : ℝ)) * (((n + 1 : ℕ) : ℝ) ^ 3 * (BmaxR3 n *
-          (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) *
-            (2 : ℝ) ^ ((4823597 / 10000000 : ℝ) * (n : ℝ)))) := by
+          (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) *
+            (2 : ℝ) ^ ((4823592 / 10000000 : ℝ) * (n : ℝ)))) := by
         rw [hexp_mul]; ring
     _ ≤ (2 : ℝ) ^ (20 : ℝ) * (((n + 1 : ℕ) : ℝ) ^ 4 * (BmaxR3 n *
-          (2 : ℝ) ^ ((4823595 / 10000000 - 4823597 / 10000000 : ℝ) * (n : ℝ)) *
+          (2 : ℝ) ^ ((4823590 / 10000000 - 4823592 / 10000000 : ℝ) * (n : ℝ)) *
             (capR3 n : ℝ))) := by
         refine mul_le_mul h130 ?_ (by unfold BmaxR3; positivity) (by positivity)
         exact mul_le_mul hn34 (mul_le_mul_of_nonneg_left hcap_ge (by unfold BmaxR3; positivity))

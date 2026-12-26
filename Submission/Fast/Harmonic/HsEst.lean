@@ -1934,16 +1934,16 @@ theorem hsRecover_miss_eventually :
             unfold WBase LmR3
             rw [Nat.cast_pow, Nat.cast_ofNat, ← Real.rpow_natCast, ← Real.rpow_natCast,
               div_div_eq_mul_div, mul_comm _ (2 : ℝ), mul_div_assoc, ← Real.rpow_sub (by norm_num)]
-            have h4 : (2 : ℝ) * (2 : ℝ) ^ (((4823597 * n / 10000000 : ℕ) : ℝ) - ((4823599 * n / 10000000 : ℕ) : ℝ)) ≤
+            have h4 : (2 : ℝ) * (2 : ℝ) ^ (((4823592 * n / 10000000 : ℕ) : ℝ) - ((4823594 * n / 10000000 : ℕ) : ℝ)) ≤
                 4 * (2 : ℝ) ^ (-(2 / 10000000 : ℝ) * (n : ℝ)) := by
-              have hdm1 : 10000000 * ((4823597 * n / 10000000 : ℕ) : ℝ) + ((4823597 * n % 10000000 : ℕ) : ℝ) =
-                  4823597 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (4823597 * n) 10000000
-              have hdm2 : 10000000 * ((4823599 * n / 10000000 : ℕ) : ℝ) + ((4823599 * n % 10000000 : ℕ) : ℝ) =
-                  4823599 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (4823599 * n) 10000000
-              have hm1 : 0 ≤ ((4823597 * n % 10000000 : ℕ) : ℝ) := Nat.cast_nonneg _
-              have hm2 : ((4823599 * n % 10000000 : ℕ) : ℝ) < 10000000 := by
-                exact_mod_cast Nat.mod_lt (4823599 * n) (by norm_num : 0 < 10000000)
-              have hexp : ((4823597 * n / 10000000 : ℕ) : ℝ) - ((4823599 * n / 10000000 : ℕ) : ℝ) ≤
+              have hdm1 : 10000000 * ((4823592 * n / 10000000 : ℕ) : ℝ) + ((4823592 * n % 10000000 : ℕ) : ℝ) =
+                  4823592 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (4823592 * n) 10000000
+              have hdm2 : 10000000 * ((4823594 * n / 10000000 : ℕ) : ℝ) + ((4823594 * n % 10000000 : ℕ) : ℝ) =
+                  4823594 * (n : ℝ) := by exact_mod_cast Nat.div_add_mod (4823594 * n) 10000000
+              have hm1 : 0 ≤ ((4823592 * n % 10000000 : ℕ) : ℝ) := Nat.cast_nonneg _
+              have hm2 : ((4823594 * n % 10000000 : ℕ) : ℝ) < 10000000 := by
+                exact_mod_cast Nat.mod_lt (4823594 * n) (by norm_num : 0 < 10000000)
+              have hexp : ((4823592 * n / 10000000 : ℕ) : ℝ) - ((4823594 * n / 10000000 : ℕ) : ℝ) ≤
                   -(2 / 10000000 : ℝ) * (n : ℝ) + 1 := by linarith only [hdm1, hdm2, hm1, hm2]
               have hpow := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hexp
               rw [Real.rpow_add (by norm_num), Real.rpow_one] at hpow

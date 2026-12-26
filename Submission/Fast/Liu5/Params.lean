@@ -11,9 +11,9 @@ import Mathlib.Tactic
    `(1 / (N + 1)) * p^{-j*} * (1 - p)^{-(N - j*)} ≤ C(N, j*)`.
 2. `choose_shift_ge`: shifting `j` by `d` loses at most a polynomial factor `(N + 1)^d`.
 3. `Liu5Cfg` / `cfgOfReg` / `r4PickReg`: clean record of the regime-indexed layer parameters
-   `(m, m₁, m₂, j₁, j₂, K₁, K₂, K, a₁, R_k)` for `LM08-R4A` (`τ = 4823597/10000000`,
-   `η = 52323388/100000000`, `μ = 32879/100000`, `δ_M = 18/1000`, partitioned into 14 contiguous
-   certified regimes `r4Reg00`..`r4Reg13` over `d_M ∈ [0, 0.018]`).
+   `(m, m₁, m₂, j₁, j₂, K₁, K₂, K, a₁, R_k)` for `LM08-R4A` (`τ = 4823592/10000000`,
+   `η = 52323328/100000000`, `μ = 32907/100000`, `δ_M = 18/1000`, partitioned into 14 contiguous
+   certified regimes `r4Reg00`..`r4Reg52` over `d_M ∈ [0, 0.018]`).
 -/
 
 open Finset Real
@@ -156,25 +156,25 @@ structure Liu5Cfg where
   B0Num : ℕ
   B0Den : ℕ
 
-/-- Shared block size `mBlockR4 n = ⌊32879 n / 100000⌋` (identical across all 14 `LM08-R4A` regimes). -/
-def mBlockR4 (n : ℕ) : ℕ := 32879 * n / 100000
+/-- Shared block size `mBlockR4 n = ⌊32907 n / 100000⌋` (identical across all 14 `LM08-R4A` regimes). -/
+def mBlockR4 (n : ℕ) : ℕ := 32907 * n / 100000
 
 /-- Concrete `Liu5Cfg` instantiated for a given `LM08-R4A` regime `rc : RegCert`. -/
 def cfgOfReg (rc : SS.Fast.Harmonic.RegCert) : Liu5Cfg where
-  μNum := 32879
+  μNum := 32907
   μDen := 100000
   ρNum := rc.ρNum
   ρDen := 1000000
   δNum := 18
   δDen := 1000
-  ηNum := 52323388
+  ηNum := 52323328
   ηDen := 100000000
-  τNum := 4823597
+  τNum := 4823592
   τDen := 10000000
   B0Num := rc.B0Num
   B0Den := 1000000
 
-/-- Canonical block-geometry config for `LM08-R4A` (`mBlock cfgR3 n = mBlockR4 n = 32879 * n / 100000`). -/
+/-- Canonical block-geometry config for `LM08-R4A` (`mBlock cfgR3 n = mBlockR4 n = 32907 * n / 100000`). -/
 def cfgR3 : Liu5Cfg := cfgOfReg SS.Fast.Harmonic.r4Reg00
 
 /-- Block size `m = ⌊μ n⌋`. -/
@@ -190,7 +190,7 @@ def regThresh (n dNum : ℕ) : ℕ := 2 ^ (mBlockR4 n - dNum * n / 1000000)
 
 /-- Walk a contiguous regime chain, picking the first regime with `regThresh n rc.dHiNum < NM`. -/
 def r4PickRegAux (n NM : ℕ) : List SS.Fast.Harmonic.RegCert → SS.Fast.Harmonic.RegCert
-  | [] => SS.Fast.Harmonic.r4Reg13
+  | [] => SS.Fast.Harmonic.r4Reg52
   | [r] => r
   | r :: rs => if regThresh n r.dHiNum < NM then r else r4PickRegAux n NM rs
 

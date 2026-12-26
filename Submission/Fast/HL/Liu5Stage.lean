@@ -455,7 +455,7 @@ private theorem l5TrialStep_props (rc : RegCert) (hrc : checkRegCert rc = true)
         ∀ cl ∈ l5TrialFound cfg w P (Tgt : ℤ) bp m p.1 (shiftSub n m blkM S) ((a0 + 1 : ℕ) : ZMod P) (s0 : ZMod P),
           ∃ cw ∈ st'.1, decodeClWord n m blkM LA LB cw = cl) := by
   intro cfg m w bp blkM st'
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 w
   have hblk_lt : blkM < 3 := by unfold blkM bpMIdx; dsimp only; split_ifs <;> omega
@@ -676,7 +676,7 @@ theorem l5EvalR3_spec (rc : RegCert) (hrc : checkRegCert rc = true)
     let blkM := bpMIdx n m w
     L5EvalSpec cfg w P (Tgt : ℤ) bp m blkM cap (l5EvalR3 rc n blkM W Tgt P cap c LA LB) := by
   intro cfg m w bp blkM
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hfold_valid : ∀ (ds : List (ℕ × Option (Finset ℕ × ℕ × ℕ))) (st0 : List ℕ × ℕ),
       l5DsValid rc n P ds →
@@ -1027,7 +1027,7 @@ private def l5LayerE1Cmd : Cm :=
           (.ite (.r l5T2) (.r l5T1) (.asg l5e1 (.bin .sub (.r l5T1) (.r l5T2))) (.asg l5e1 (.k 0))))
 
 private theorem l5LayerE1C_den (rc : RegCert) (n m m₁ f k : ℕ) (σ7 : St)
-    (hm_eq : m = 32879 * n / 100000) (hf_eq : f = n - 3 * m) (hm1_eq : m₁ = m1Layer (cfgOfReg rc) m k)
+    (hm_eq : m = 32907 * n / 100000) (hf_eq : f = n - 3 * m) (hm1_eq : m₁ = m1Layer (cfgOfReg rc) m k)
     (hm1 : m₁ ≤ m) (hB0_le : rc.B0Num ≤ 5000000) (h2_100 : 2 ^ 100 < 2 ^ E.w) (h10M_n : 10000000 * n < 2 ^ E.w)
     (h7_m : σ7.reg l5m = m) (h7_f : σ7.reg l5f = f) (h7_T0 : σ7.reg l5T0 = 2 * m₁)
     (h7_T1 : σ7.reg l5T1 = f / 2) (h7_B0 : σ7.reg l5B0N = rc.B0Num) :
@@ -1131,7 +1131,7 @@ private def l5LayerParamsBCmd : Cm :=
         (.asg l5Rk (.bin .div (.bin .sub (.bin .add (.bin .mul (.bin .mul (.bin .mul (.k 64) (.r l5T4)) (.r l5T4)) (.r l5T3)) (.r l5NM)) (.k 1)) (.r l5NM)))))))))
 
 private theorem l5LayerParamsB_den (cfg : Liu5Cfg) (n m P NM k m₁ m₂ j₁ j₂ : ℕ) (σ9 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32879 * n / 100000)
+    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000)
     (hkm : k ≤ m) (hm1 : m₁ ≤ m) (hm2 : m₂ ≤ m) (hj1 : j₁ ≤ m₁) (hj2 : j₂ ≤ m₂)
     (hK_eq : l5LayerK cfg m k = m₁.choose j₁ * m₂.choose j₂)
     (hK_pos : 0 < l5LayerK cfg m k) (hK_le_P : l5LayerK cfg m k ≤ P)
@@ -1343,7 +1343,7 @@ private theorem l5LayerParamsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5f = n - 3 * m at rf
   change ∀ i ≤ m, ∀ j ≤ m, σ.arr aL5Bin (i * (m + 1) + j) = i.choose j at hBin
   have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hf_eq : n - 3 * m = n - 3 * m := rfl
   have hp := activeLayerReg_params rc hrc n k hn hact
   change m₁ ≤ m ∧ 34 * m / 100 ≤ m₁ ∧ m₁ ≤ 66 * m / 100 ∧
@@ -1643,7 +1643,7 @@ private theorem choose_sum_two_pow_le (N j : ℕ) (h2j : 2 * j ≤ N) (hD : 2 ^ 
     _ = (j + 1) * 2 ^ N := by rw [sum_const, card_range, smul_eq_mul]
 
 private theorem l5Side_nonemit_bound (n m m₁ m₂ j₁ j₂ e₁ e₂ LLen logExt : ℕ)
-    (hn : 100000 ≤ n) (hm_eq : m = 32879 * n / 100000) (hm12 : m₁ + m₂ = m)
+    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hm12 : m₁ + m₂ = m)
     (he_le : e₁ ≤ n - 3 * m) (he2_le : e₂ ≤ n - 3 * m)
     (hLLen : LLen ≤ 2 ^ m) (hlog : logExt ≤ n)
     (h2j : 2 * j₂ ≤ m₂) (hD2 : 2 ^ j₂ * m₂.choose j₂ ≤ 2 ^ m₂) :
@@ -1739,20 +1739,20 @@ private theorem sigOut_length_le (m j : ℕ) (cs : List ℕ) (hnd : cs.Nodup) (h
     _ = cs.length.choose j * 2 ^ j := by
         rw [sum_const, card_powersetCard, List.toFinset_card_of_nodup hnd, smul_eq_mul]
 
-private theorem l5_two_j2_le_m2 (n m m₁ m₂ j₂ ρN : ℕ) (hn : 100000 ≤ n) (hm : m = 32879 * n / 100000)
+private theorem l5_two_j2_le_m2 (n m m₁ m₂ j₂ ρN : ℕ) (hn : 100000 ≤ n) (hm : m = 32907 * n / 100000)
     (hm1 : m₁ ≤ 66 * m / 100) (hm2 : m₂ = m - m₁) (hρ : ρN ≤ 45000)
     (hnear : Int.natAbs ((j₂ : ℤ) - (((m₂ + 1) * ρN / 1000000 : ℕ) : ℤ)) ≤ 2) : 2 * j₂ ≤ m₂ := by
   have hmul : (m₂ + 1) * ρN ≤ (m₂ + 1) * 45000 := Nat.mul_le_mul_left _ hρ
   have hdiv : (m₂ + 1) * ρN / 1000000 ≤ (m₂ + 1) * 45000 / 1000000 := Nat.div_le_div_right hmul
   clear * - hn hm hm1 hm2 hdiv hnear; omega
 
-private theorem l5SigCap_bound (n m N j cap E_A E_w : ℕ) (hn : 100000 ≤ n) (hm_eq : m = 32879 * n / 100000)
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap) (hE_cap : E_A * (4 * cap + 4) ≤ 2 ^ (E_w - 1))
+private theorem l5SigCap_bound (n m N j cap E_A E_w : ℕ) (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hE_cap : E_A * (4 * cap + 4) ≤ 2 ^ (E_w - 1))
     (hNm : N ≤ m) (h2j : 2 * j ≤ N) (hDj : 2 ^ j * N.choose j ≤ 2 ^ N) :
     E_A * ((∑ r ∈ range (j + 1), N.choose r * 2 ^ r) + 2) ≤ 2 ^ (E_w - 1) := by
   have h1 := choose_sum_two_pow_le N j h2j hDj
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
   have hj_pow : j + 1 ≤ 2 ^ (n - 3 * m) := by
     have haux : ∀ t : ℕ, 100 ≤ t → 30 * t + 100 ≤ 2 ^ t := by
       intro t ht
@@ -1770,11 +1770,11 @@ private theorem l5SigCap_bound (n m N j cap E_A E_w : ℕ) (hn : 100000 ≤ n) (
 
 private theorem l5TrialLeftC_den (n m blkM W Tgt P cap logExt tot0 m₁ m₂ j₁ j₂ e₁ e₂ a s_sh L : ℕ)
     (c : ℕ → ℕ) (LA cs1 cs2 : List ℕ) (σ1 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32879 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
+    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
     (hbm : blkM * m + m ≤ n) (hP0 : 0 < P) (ha : a < P) (hs_sh : s_sh < P) (hLP : L ≤ P)
     (hPP : P * P < 2 ^ E.w) (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + m + 4) < 2 ^ E.w) (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
     (hm1_m2 : m₁ + m₂ = m) (he1_e2 : e₁ + e₂ = n - 3 * m) (h2j2 : 2 * j₂ ≤ m₂)
     (hDj2 : 2 ^ j₂ * m₂.choose j₂ ≤ 2 ^ m₂) (hLA_pos : 0 < LA.length) (hLA_le : LA.length ≤ 2 ^ m)
     (hcs1_m1 : cs1.length = m₁) (hcs2_m2 : cs2.length = m₂)
@@ -1806,7 +1806,7 @@ private theorem l5TrialLeftC_den (n m blkM W Tgt P cap logExt tot0 m₁ m₂ j�
       σ2.pos = σ1.pos := by
   intro KL chunksL resL
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by omega)
@@ -1976,11 +1976,11 @@ private theorem l5TrialRightPre_den (m nB e₁ e₂ m₁ m₂ j₁ : ℕ) (σ2 :
 
 private theorem l5TrialRightC_den (n m blkM W Tgt P cap logExt totL m₁ m₂ j₁ j₂ e₁ e₂ a s_sh L : ℕ)
     (c : ℕ → ℕ) (LB cs1 cs2 : List ℕ) (σ2 : St)
-    (hn : 100000 ≤ n) (hm_eq : m = 32879 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
+    (hn : 100000 ≤ n) (hm_eq : m = 32907 * n / 100000) (hA : 1 ≤ E.A) (hw : 1 ≤ E.w)
     (hbm : blkM * m + m ≤ n) (hP0 : 0 < P) (ha : a < P) (hs_sh : s_sh < P) (hLP : L ≤ P)
     (hPP : P * P < 2 ^ E.w) (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + m + 4) < 2 ^ E.w) (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hLogExt_eq : logExt = m + (n - 3 * m) + 1)
     (hm1_m2 : m₁ + m₂ = m) (he1_e2 : e₁ + e₂ = n - 3 * m) (h2j1 : 2 * j₁ ≤ m₁)
     (hDj1 : 2 ^ j₁ * m₁.choose j₁ ≤ 2 ^ m₁) (hLB_pos : 0 < LB.length) (hLB_le : LB.length ≤ 2 ^ m)
     (hcs1_m1 : cs1.length = m₁) (hcs2_m2 : cs2.length = m₂)
@@ -2012,7 +2012,7 @@ private theorem l5TrialRightC_den (n m blkM W Tgt P cap logExt totL m₁ m₂ j�
       σ3.pos = σ2.pos := by
   intro KR chunksR resR
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by clear * - hw; omega)
@@ -2245,7 +2245,7 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
     (hLogExt_eq : logExt = mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1)
     (hSsub : S ⊆ range (mBlock cfgR3 n)) (hScard : S.card = m1Layer (cfgOfReg rc) (mBlock cfgR3 n) k)
@@ -2304,7 +2304,7 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5e2 = (n - 3 * m) - e1Layer cfg n m k at re2
   change σ.reg l5Len = intervalLen P (l5LayerK cfg m k) at rLen
   have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   set f := n - 3 * m
   set m₁ := m1Layer cfg m k; set m₂ := m - m₁
@@ -2337,7 +2337,7 @@ private theorem l5TrialBodyC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     · exact le_trans (Nat.sub_le _ _) (Nat.div_le_self _ _)
     · exact Nat.min_le_left _ _
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
   have hcap_w : 4 * cap + 4 < 2 ^ E.w := by
     have h1 : 4 * cap + 4 ≤ 2 ^ (E.w - 1) := le_trans (Nat.le_mul_of_pos_left _ hA) hE_cap
     have h2 : 2 ^ (E.w - 1) < 2 ^ E.w := Nat.pow_lt_pow_right (by decide) (by clear * - hw; omega)
@@ -2774,7 +2774,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap) (hcap_w : 4 * cap + 4 < 2 ^ E.w)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap) (hcap_w : 4 * cap + 4 < 2 ^ E.w)
     (hmw : mBlock cfgR3 n < E.w) (hn2_2w : n ^ 2 < 2 ^ E.w) (hLcP_w : LcP < 2 ^ E.w)
     (hbL : bitsFor P ≤ LcP + 1) (hbw : bitsFor P < E.w) (hρw : ∀ p, E.ρ p < 2 ^ E.w)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
@@ -2820,7 +2820,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       ArrL aL5Fnd trSt.1 τ3 ∧
       (∀ arr, arr ∈ [aL5W, aL5Bin, aL5SumA, aL5SumB] → τ3.arr arr = τ2.arr arr) := by
   intro cfg m blkM Cbase
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hPw : P < 2 ^ E.w := lt_of_le_of_lt (Nat.le_mul_of_pos_left P (by clear * - hP2; omega)) hPP
   have hm1_le : m1Layer cfg m k ≤ m := (activeLayerReg_params rc hrc n k hn hactk).1
   have hm_cap_t : m + 1 ≤ 4 * cap + 4 := by
@@ -2831,7 +2831,7 @@ private theorem l5LayerTrialsC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       have : 1 * ((n + 1) * (n + 1)) ≤ 65 * ((n + 1) * (n + 1)) := Nat.mul_le_mul_right _ (by decide)
       clear * - this; linarith [show 65 * (n + 1) * (n + 1) = 65 * ((n + 1) * (n + 1)) by ring]
     have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-      (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+      (Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
     have h2d : 2 ^ (n / 10) ≤ 2 ^ (n - 2 * m) := Nat.pow_le_pow_right (by decide) (by clear * - hn hm_eq; omega)
     clear * - hsq h65 hq h2d h2m_cap; omega
   let trDrawF : ℕ → List (ℕ × Option (Finset ℕ × ℕ × ℕ)) × ℕ := fun t =>
@@ -3026,7 +3026,7 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
     (hP_ks_cap : P * (5 * W + Tgt + 2) * (cap + 1) < 2 ^ E.w)
     (h2n : 2 ^ (n + mBlock cfgR3 n + 4) < 2 ^ E.w)
     (hE_cap : E.A * (4 * cap + 4) ≤ 2 ^ (E.w - 1))
-    (hcap_ge : 2 ^ (4823597 * n / 10000000) ≤ cap)
+    (hcap_ge : 2 ^ (4823592 * n / 10000000) ≤ cap)
     (hLcP_le : LcP ≤ n) (hbL : bitsFor P ≤ LcP + 1) (hbw : bitsFor P < E.w)
     (hLogCap_w : logCap < 2 ^ E.w) (hCapLog : cap + 1 < 2 ^ logCap)
     (hLogExt_eq : logExt = mBlock cfgR3 n + (n - 3 * mBlock cfgR3 n) + 1)
@@ -3084,7 +3084,7 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
   change σ.reg l5PowF = 2 ^ (n - 3 * m) at rPowF
   change ∀ i ≤ m, ∀ j ≤ m, σ.arr aL5Bin (i * (m + 1) + j) = i.choose j at hBin
   have hs := checkRegCert_sound rc hrc
-  have hm_eq : m = 32879 * n / 100000 := rfl
+  have hm_eq : m = 32907 * n / 100000 := rfl
   have hm3 : 3 * m ≤ n := by omega
   have hbp := bpOf_props hm3 w
   have hP2 : 2 ≤ P := le_trans ((by norm_num : 2 = 2 ^ 1) ▸ Nat.pow_le_pow_right (by norm_num) (by unfold Liu5.L0R3; omega : 1 ≤ Liu5.L0R3 n)) hP_lo
@@ -3103,7 +3103,7 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       _ = 2 ^ bp.M.card := card_powerset _
       _ = 2 ^ m := by rw [hbp.2.2.1]
   have h2m_cap : 2 ^ (n - 2 * m) ≤ cap :=
-    (Nat.pow_le_pow_right (by norm_num) (by omega : n - 2 * m ≤ 4823597 * n / 10000000)).trans hcap_ge
+    (Nat.pow_le_pow_right (by norm_num) (by omega : n - 2 * m ≤ 4823592 * n / 10000000)).trans hcap_ge
   have hmw : m < E.w := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp
     (lt_trans (Nat.pow_lt_pow_right (by norm_num) (by omega : m < n + m + 4)) h2n)
   have h2m_2w : 2 ^ m < 2 ^ E.w := lt_trans (Nat.pow_lt_pow_right (by decide) (by omega : m < n + m + 4)) h2n
@@ -3209,7 +3209,7 @@ theorem l5StageC_den (rc : RegCert) (hrc : checkRegCert rc = true)
       _ = ((m + 1) * (65 * (n + 1) ^ 2 * (1501 * (n + 1) ^ 2))) * (2 ^ (18 * n / 1000) * 2 ^ (n - 2 * m)) := by ring
       _ ≤ 2 ^ (n / 10) * (2 ^ (18 * n / 1000) * 2 ^ (n - 2 * m)) := Nat.mul_le_mul_right _ h1
       _ = 2 ^ (n / 10 + 18 * n / 1000 + (n - 2 * m)) := by rw [← pow_add, ← pow_add]; congr 1; omega
-      _ ≤ 2 ^ (4823597 * n / 10000000) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      _ ≤ 2 ^ (4823592 * n / 10000000) := Nat.pow_le_pow_right (by norm_num) (by omega)
       _ ≤ cap := hcap_ge
   -- Prefix setup of `l5StageC`: `l5Tot := 0; l5Fnd := 0; l5KMax := m + 1`
   set σ1 := σ.set l5Tot 0

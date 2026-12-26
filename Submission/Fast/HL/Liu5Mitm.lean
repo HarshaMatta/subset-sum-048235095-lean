@@ -9,9 +9,9 @@ Runs once on the original input weights `a` (in `arr 2200`) and target `t` (in `
 immediately after `l5IniC`, BEFORE `vecCode` and `primeC`.
 
 1. Computes sorted deduplicated `S₀ = Σ_a(B₀)` and `S₂ = Σ_a(B₂)` via `l5BlkSumC` (`HL/Liu5Dict.lean`),
-   where `B₀ = [0, m)`, `B₂ = [2m, 3m)`, `m = mBlock cfgR3 n = 32879*n/100000`.
+   where `B₀ = [0, m)`, `B₂ = [2m, 3m)`, `m = mBlock cfgR3 n = 32907*n/100000`.
 2. Compares `|S₀|, |S₂|` against `l5CapMitm n = 2^(m - 18*n/1000)` (in `reg 1907`):
-   - **Case 2 (`capM < |S₀| ∨ capM < |S₂|`)**: Exits cleanly (`.ok τ`) in `O(n · 2^{0.32879 n})`
+   - **Case 2 (`capM < |S₀| ∨ capM < |S₂|`)**: Exits cleanly (`.ok τ`) in `O(n · 2^{0.32907 n})`
      preserving all init registers/arrays and `τ.pos = σ.pos`. By `sumSet_cOf_card_ge`, EVERY
      tie-broken instance `cOf Nv a u` satisfies `l5CapMitm n < |sumSet (cOf Nv a u) bp.M|`,
      directly discharging `hNM` in `l5Stage_err_R3` with zero probabilistic error!
@@ -456,7 +456,7 @@ private theorem l5MitmCheckC_den (n : ℕ) (a : ℕ → ℕ) (σ : St)
       (∀ ar, ar ≠ aL5W → ar ≠ aL5Tmp → ar ≠ aL5B0 → ar ≠ aL5B2 → τ.arr ar = σ.arr ar) ∧
       τ.pos = σ.pos := by
   set m := mBlock cfgR3 n
-  have hm3 : 3 * m ≤ n := by show 3 * (32879 * n / 100000) ≤ n; omega
+  have hm3 : 3 * m ≤ n := by show 3 * (32907 * n / 100000) ≤ n; omega
   have h1w : 1 < 2 ^ E.w := lt_of_lt_of_le (by norm_num) (Nat.pow_le_pow_right (by norm_num) hw)
   have h2m_lt : 2 ^ m < 2 ^ E.w := Nat.pow_lt_pow_right (by norm_num) hmw
   have hmlt : m < 2 ^ E.w := by omega
@@ -1088,7 +1088,7 @@ private theorem l5MitmSolveC_den (n t : ℕ) (a : ℕ → ℕ) (L0 L2 : List ℕ
   set k2b := (n - 2 * m) / 2 + 2
   set capM := l5CapMitm n
   set M := capM * 2 ^ k2b
-  have hm3 : 3 * m ≤ n := by show 3 * (32879 * n / 100000) ≤ n; omega
+  have hm3 : 3 * m ≤ n := by show 3 * (32907 * n / 100000) ≤ n; omega
   have hmf : 3 * m + f = n := by omega
   have hk1_le : k1 ≤ k2b := by omega
   have hk2_le : k2 ≤ k2b := by omega

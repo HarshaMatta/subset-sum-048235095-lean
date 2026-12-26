@@ -27,8 +27,8 @@ namespace SS.Fast.Harmonic
 /-- Fixed-point fractional precision `F_hs n = ⌊11 n / 5⌋ = 2.2 n`. -/
 def F_hs (n : ℕ) : ℕ := 11 * n / 5
 
-/-- Bucket-prime bit-width `LmR3 n = ⌊0.4823599 n⌋` (strictly between `TR3 = 0.4823597` and `0.48236`). -/
-def LmR3 (n : ℕ) : ℕ := 4823599 * n / 10000000
+/-- Bucket-prime bit-width `LmR3 n = ⌊0.4823594 n⌋` (strictly between `TR3 = 0.4823597` and `0.48236`). -/
+def LmR3 (n : ℕ) : ℕ := 4823594 * n / 10000000
 
 /-- Bucket-prime dyadic window exponent `kmR3 n = ⌊log₂ n⌋ + 4`. -/
 def kmR3 (n : ℕ) : ℕ := Nat.log2 n + 4
